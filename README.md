@@ -2,13 +2,14 @@
 
 *Mirabilis Deus in sanctis suis* — An interactive medieval pilgrimage map and architectural showcase of major Christian shrines across Great Britain and Northern Ireland.
 
-**Live Site:** `https://<your-username>.github.io/<your-repo-name>/`
+**Live Site:** `https://saturnvoyage.github.io/pilgrim/`
 
 ---
 
 ## Overview
 
-*Peregrinatio in Terram Sanctorum* presents historic Christian pilgrimage sites of the British Isles in the visual idiom of Insular illuminated manuscripts (drawing on the palette and ornament of the Lindisfarne Gospels). The project pairs a navigable medieval map with individual shrine folios and an interactive 3D architectural study of Durham Cathedral.
+*Peregrinatio in Terram Sanctorum* presents historic Christian pilgrimage sites of the British Isles in the visual idiom of Insular illuminated manuscripts. The project pairs a navigable medieval map with individual shrine folios and interactive 3D architectural studies.
+* 'You are the light of the world. A city that is set on a hill cannot be hidden.' (Matthew 5:14)
 
 ## Features
 
