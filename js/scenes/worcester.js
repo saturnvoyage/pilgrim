@@ -59,7 +59,7 @@ Peregrinatio.SCENE_HOST.register('worcester', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     const matSevernStone = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#d4c7a9', 'rgba(74,64,46,0.26)', 4, 4), roughness: 0.86 });
     const matTrim        = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#b9ab8d', 'rgba(62,52,36,0.32)', 3, 3), roughness: 0.90 });
@@ -88,7 +88,11 @@ Peregrinatio.SCENE_HOST.register('worcester', {
     addBox(body, 14.4, 34, 14.4, -4, 41, 0, matSevernStone);
     [42, 57].forEach(function (sy) { addBox(body, 15.2, 1.1, 15.2, -4, sy, 0, matTrim); });
     [[-7.0,-7.0],[7.0,-7.0],[-7.0,7.0],[7.0,7.0]].forEach(function (c) {
-      addBox(body, 1.6, 40, 1.6, -4 + c[0], 43, c[1], matTrim);
+      addBox(body, 1.6, 39, 1.6, -4 + c[0], 42.5, c[1], matTrim);
+      addSpire(body, -4 + c[0], 62.0, c[1], 1.12, 7.6, matTrim, mat.gold);
+    });
+    [[0,-7.1],[0,7.1],[-7.1,0],[7.1,0]].forEach(function (m) {
+      addSpire(body, -4 + m[0], 58.0, m[1], 0.62, 4.4, matTrim, null);
     });
     [-7.3, 7.3].forEach(function (s) {
       [-2.8, 2.8].forEach(function (o) {

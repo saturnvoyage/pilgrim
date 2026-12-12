@@ -64,7 +64,7 @@ Peregrinatio.SCENE_HOST.register('stdavids', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Procedural Carved Irish-Oak Pendant Ceiling (c. 1500) */
     function makeOakPendantTex() {
@@ -123,7 +123,8 @@ Peregrinatio.SCENE_HOST.register('stdavids', {
     addBox(body, 12.2, 20, 12.2, 0, 26, 0, matPlumStone);
     addBox(body, 12.6, 6.5, 12.6, 0, 36.2, 0, matBuffTrim); // Upper buff belfry stage
     [[-6.1,-6.1],[6.1,-6.1],[-6.1,6.1],[6.1,6.1]].forEach(function (c) {
-      addBox(body, 1.1, 4.2, 1.1, c[0], 41.2, c[1], matBuffTrim);
+      addBox(body, 1.1, 2.8, 1.1, c[0], 40.5, c[1], matBuffTrim);
+      addSpire(body, c[0], 41.9, c[1], 0.76, 4.2, matBuffTrim, mat.gold);
     });
     [-6.4, 6.4].forEach(function (s) {
       [-2.4, 2.4].forEach(function (o) {
@@ -156,6 +157,7 @@ Peregrinatio.SCENE_HOST.register('stdavids', {
     addShellBox('westShell', 1.9, 8.6, 5.4, -44, 12.4, 0, matGlass);
     [-10.8, 10.8].forEach(function (tz) {
       addBox(body, 2.2, 22, 2.2, -44.2, 11, tz, matBuffTrim);
+      addSpire(body, -44.2, 22, tz, 1.32, 5.2, matBuffTrim, mat.gold);
     });
 
     // Transepts (z = -20..+20)

@@ -65,7 +65,7 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeIncisedPierTexture, makeGospelsFolioTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeIncisedPierTexture, makeGospelsFolioTexture } = ctx;
 
     const matRed     = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#ba7554', 'rgba(72,36,22,0.34)', 3, 3), roughness: 0.88 });
     const matDarkRed = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#9c5c40', 'rgba(54,26,16,0.38)', 3, 3), roughness: 0.92 });
@@ -218,6 +218,9 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
     addBox(roof, 1.2, 11.2, 21, -4.1, 5.6, 0, matRed);
     addBox(roof, 1.2, 11.2, 21,  4.1, 5.6, 0, matRed);
     addBox(roof, 8.8, 13.5, 8.8, 0, 17.2, 0, matRed);
+    [-7.2, 7.2].forEach(function (tz) {
+      addSpire(roof, -21.2, 15.8, tz, 1.55, 4.8, mat.lead, mat.gold);
+    });
     for (let k = -3.6; k <= 3.6; k += 2.4) {
       addBox(roof, 1.0, 1.5, 0.7, k, 24.6, -4.1, matDarkRed);
       addBox(roof, 1.0, 1.5, 0.7, k, 24.6,  4.1, matDarkRed);

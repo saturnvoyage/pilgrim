@@ -73,7 +73,7 @@ Peregrinatio.SCENE_HOST.register('westminster', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Procedural Cosmati Pavement (1268) — opus sectile quincunx mosaic */
     function makeCosmatiTexture() {
@@ -222,9 +222,10 @@ Peregrinatio.SCENE_HOST.register('westminster', {
       });
       addBox(body, 0.5, 11, 4.2, -76.2, 50, tz, matWestGlass);
       addBox(body, 4.2, 11, 0.5, -71, 50, tz + (tz > 0 ? 5.2 : -5.2), matWestGlass);
-      // Four slender square corner pinnacles rising to 68.5m
+      // Four slender Hawksmoor corner pinnacles crowned with pointed stone spirelets
       [[-4.7,-4.7],[4.7,-4.7],[-4.7,4.7],[4.7,4.7]].forEach(function (p) {
-        addBox(body, 1.15, 6.8, 1.15, -71 + p[0], 65.4, tz + p[1], matTrim);
+        addBox(body, 1.15, 3.8, 1.15, -71 + p[0], 63.9, tz + p[1], matTrim);
+        addSpire(body, -71 + p[0], 65.8, tz + p[1], 0.85, 6.4, matTrim, mat.gold);
       });
     });
     // West Front central bay tagged westShell (y=0..6.8 open Great West Portal for Monk!)

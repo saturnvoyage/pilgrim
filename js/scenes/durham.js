@@ -18,11 +18,18 @@
   /* Lighting & Atmosphere handles */
   let hemiLight = null;
   let sunLight = null;
+  let fillLight = null;
+  let skyDome = null;
+  let getPhaseEnv = null;
   let sunMesh = null;
   let moonMesh = null;
   let starField = null;
   let candleLights = [];
+  let stainedGlassMats = [];
   let sunShafts = [];
+  let sunDirVec = null;
+  let lastShadowHalf = 135;
+  let lastShadowX = 0, lastShadowZ = 0;
   let roofGroup = null;
   let roofCut = false;
   let manualGhostAll = false;
@@ -135,6 +142,9 @@
      Procedural Sandstone & Norman Incised Pier Canvas Textures
      ------------------------------------------------------------------------ */
   function makeAshlarTexture(baseHex, lineHex) {
+    if (P.SCENE_HOST && P.SCENE_HOST.realism && P.SCENE_HOST.realism.makeAshlarTexture) {
+      return P.SCENE_HOST.realism.makeAshlarTexture(baseHex, lineHex, 3, 3);
+    }
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const g = c.getContext('2d');
@@ -277,18 +287,32 @@
     hemiLight = new THREE.HemisphereLight(0xfff5e0, 0x45533e, 0.72);
     scene.add(hemiLight);
 
-    sunLight = new THREE.DirectionalLight(0xfff2d6, 1.18);
-    sunLight.position.set(110, 140, 80);
+    sunDirVec = new THREE.Vector3(95, 155, 72);
+    sunLight = new THREE.DirectionalLight(0xfff2d6, 1.24);
+    sunLight.position.copy(sunDirVec);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 20;
-    sunLight.shadow.camera.far = 420;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.06;
+    sunLight.shadow.camera.near = 18;
+    sunLight.shadow.camera.far = 460;
     const sd = 135;
     sunLight.shadow.camera.left = -sd;
     sunLight.shadow.camera.right = sd;
     sunLight.shadow.camera.top = sd;
     sunLight.shadow.camera.bottom = -sd;
     scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    fillLight = new THREE.DirectionalLight(0xadc6e0, 0.25);
+    fillLight.position.set(-70, 85, -55);
+    scene.add(fillLight);
+
+    if (P.SCENE_HOST && P.SCENE_HOST.realism) {
+      skyDome = P.SCENE_HOST.realism.createAtmosphericSkyDome();
+      scene.add(skyDome.mesh);
+      getPhaseEnv = P.SCENE_HOST.realism.createEnvMapManager(renderer);
+    }
 
     /* 3D Sky Elements: Sun, Moon, Stars */
     sunMesh = new THREE.Mesh(
@@ -432,11 +456,14 @@
     addBox(cat, 1.8, 24, 40, 60, 12, 0, matStone);
     addBox(cat, 11, 24, 1.6, 54.5, 12, -20, matStone);
     addBox(cat, 11, 24, 1.6, 54.5, 12, 20, matStone);
-    // Octagonal corner turrets on East Front
+    // Octagonal corner turrets on East Front with faceted stone spirelet caps
     [-20, 20].forEach(function (z) {
       const tur = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 31, 8), matDarkStone);
       tur.position.set(60.5, 15.5, z);
       cat.add(tur);
+      if (P.SCENE_HOST && P.SCENE_HOST.realism) {
+        P.SCENE_HOST.realism.addSpire(cat, 60.5, 31, z, 1.75, 6.2, matDarkStone, matGold);
+      }
     });
     // Tall East Lancets + Iconic 9m Twelve-Petal East Rose Window
     [-12, -6, 6, 12].forEach(function (z) {
@@ -505,9 +532,12 @@
         addBox(cat, 1.0, 2.2, 0.8, -57.5 + k, 42.1, tz - 4.3, matDarkStone);
         addBox(cat, 1.0, 2.2, 0.8, -57.5 + k, 42.1, tz + 4.3, matDarkStone);
       }
-      // 4 slender corner pinnacles per tower (square shafts, no wide cones)
+      // 4 slender corner pinnacles per tower crowned with Durham's 1801 octagonal stone spirelets
       [[-4.3, -4.3], [4.3, -4.3], [-4.3, 4.3], [4.3, 4.3]].forEach(function (pc) {
-        addBox(cat, 1.1, 5.6, 1.1, -57.5 + pc[0], 43.8, tz + pc[1], matDarkStone);
+        addBox(cat, 1.1, 4.2, 1.1, -57.5 + pc[0], 43.1, tz + pc[1], matDarkStone);
+        if (P.SCENE_HOST && P.SCENE_HOST.realism) {
+          P.SCENE_HOST.realism.addSpire(cat, -57.5 + pc[0], 45.2, tz + pc[1], 0.78, 5.2, matDarkStone, matGold);
+        }
       });
     });
     // West Front central bay above open West Portal (tagged westShell for unobstructed Nave view)
@@ -722,6 +752,11 @@
     monkGroup.add(body, cowl, head, lantern, monkLanternLight);
     monkGroup.position.set(monkPos.x, 0.5, monkPos.z);
     scene.add(monkGroup);
+
+    stainedGlassMats = [];
+    if (P.SCENE_HOST && P.SCENE_HOST.realism) {
+      P.SCENE_HOST.realism.enhanceSceneMaterials(scene, renderer, stainedGlassMats);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -732,28 +767,36 @@
     if (!scene) return;
     const cfg = {
       dawn: {
-        bg: 0xd9b89c, fog: 0xd9b89c, fogD: 0.0019,
-        hemiSky: 0xffe2c2, hemiGround: 0x4b423c, hemiI: 0.65,
-        sunCol: 0xffb36b, sunI: 1.05, sunPos: [155, 58, 95],
-        sunVis: true, moonVis: false, starOp: 0.12, candleMult: 0.6, shaftOp: 0.13
+        bg: 0xd9b89c, fog: 0xdab99c, fogD: 0.0016,
+        skyTop: 0x4b6b96, skyMid: 0xc29382, skyHor: 0xf2c99e, sunGlow: 0xffc985, sunGlowAmt: 0.65,
+        hemiSky: 0xffe2c2, hemiGround: 0x4b423c, hG: 0x4b423c, hemiI: 0.64,
+        sunCol: 0xffb36b, sunI: 1.08, sPos: [155, 58, 95], sunPos: [155, 58, 95],
+        fCol: 0x9cb4d6, fI: 0.24, glassMult: 1.12,
+        sunVis: true, moonVis: false, starOp: 0.14, candleMult: 0.6, shaftOp: 0.13
       },
       day: {
-        bg: 0xcbdbe8, fog: 0xcbdbe8, fogD: 0.0014,
-        hemiSky: 0xfff8eb, hemiGround: 0x495b3e, hemiI: 0.78,
-        sunCol: 0xfff3d8, sunI: 1.24, sunPos: [95, 155, 72],
+        bg: 0xcbdbe8, fog: 0xd7e1e8, fogD: 0.0012,
+        skyTop: 0x4f80b8, skyMid: 0xa2c1dc, skyHor: 0xe6e1d4, sunGlow: 0xfff2cc, sunGlowAmt: 0.42,
+        hemiSky: 0xfff8eb, hemiGround: 0x495b3e, hG: 0x495b3e, hemiI: 0.72,
+        sunCol: 0xfff3d8, sunI: 1.24, sPos: [95, 155, 72], sunPos: [95, 155, 72],
+        fCol: 0xadc6e0, fI: 0.26, glassMult: 0.92,
         sunVis: true, moonVis: false, starOp: 0, candleMult: 0.25, shaftOp: 0.10
       },
       dusk: {
-        bg: 0x2d2a42, fog: 0x2d2a42, fogD: 0.0022,
-        hemiSky: 0xd4846a, hemiGround: 0x241f2d, hemiI: 0.42,
-        sunCol: 0xff7b47, sunI: 0.62, sunPos: [-145, 42, -88],
-        sunVis: true, moonVis: true, starOp: 0.45, candleMult: 1.15, shaftOp: 0.04
+        bg: 0x2d2a42, fog: 0x3b2f45, fogD: 0.0018,
+        skyTop: 0x161b33, skyMid: 0x4f3554, skyHor: 0xd97d54, sunGlow: 0xff8a4f, sunGlowAmt: 0.72,
+        hemiSky: 0xd4846a, hemiGround: 0x241f2d, hG: 0x241f2d, hemiI: 0.40,
+        sunCol: 0xff7b47, sunI: 0.66, sPos: [-145, 42, -88], sunPos: [-145, 42, -88],
+        fCol: 0x6273a6, fI: 0.18, glassMult: 1.48,
+        sunVis: true, moonVis: true, starOp: 0.48, candleMult: 1.15, shaftOp: 0.04
       },
       night: {
-        bg: 0x070b15, fog: 0x070b15, fogD: 0.0024,
-        hemiSky: 0x2a3b64, hemiGround: 0x10131c, hemiI: 0.24,
-        sunCol: 0x8ea9db, sunI: 0.26, sunPos: [-120, 125, -110],
-        sunVis: false, moonVis: true, starOp: 0.92, candleMult: 2.0, shaftOp: 0
+        bg: 0x070b15, fog: 0x0a0f1d, fogD: 0.0020,
+        skyTop: 0x040710, skyMid: 0x0c1428, skyHor: 0x1b2640, sunGlow: 0x9bb6e6, sunGlowAmt: 0.24,
+        hemiSky: 0x2a3b64, hemiGround: 0x10131c, hG: 0x10131c, hemiI: 0.24,
+        sunCol: 0x8ea9db, sunI: 0.28, sPos: [-120, 125, -110], sunPos: [-120, 125, -110],
+        fCol: 0x3b4d7a, fI: 0.12, glassMult: 1.78,
+        sunVis: false, moonVis: true, starOp: 0.94, candleMult: 2.0, shaftOp: 0
       }
     }[phase] || null;
     if (!cfg) return;
@@ -768,7 +811,29 @@
 
     sunLight.color.setHex(cfg.sunCol);
     sunLight.intensity = cfg.sunI;
-    sunLight.position.set(cfg.sunPos[0], cfg.sunPos[1], cfg.sunPos[2]);
+    sunDirVec.set(cfg.sunPos[0], cfg.sunPos[1], cfg.sunPos[2]);
+    sunLight.position.copy(sunDirVec);
+
+    if (fillLight) {
+      fillLight.color.setHex(cfg.fCol);
+      fillLight.intensity = cfg.fI;
+      fillLight.position.set(-cfg.sunPos[0] * 0.7, Math.max(55, cfg.sunPos[1] * 0.55), -cfg.sunPos[2] * 0.7);
+    }
+    if (skyDome) {
+      skyDome.material.uniforms.uTopColor.value.setHex(cfg.skyTop);
+      skyDome.material.uniforms.uMidColor.value.setHex(cfg.skyMid);
+      skyDome.material.uniforms.uHorizonColor.value.setHex(cfg.skyHor);
+      skyDome.material.uniforms.uSunDir.value.copy(sunDirVec).normalize();
+      skyDome.material.uniforms.uSunGlowColor.value.setHex(cfg.sunGlow);
+      skyDome.material.uniforms.uSunGlowAmt.value = cfg.sunGlowAmt;
+    }
+    if (getPhaseEnv) {
+      const envTex = getPhaseEnv(phase, cfg);
+      if (envTex) scene.environment = envTex;
+    }
+    for (let i = 0; i < stainedGlassMats.length; i++) {
+      stainedGlassMats[i].mat.emissiveIntensity = Math.min(1.15, stainedGlassMats[i].base * cfg.glassMult);
+    }
 
     sunMesh.visible = cfg.sunVis;
     sunMesh.position.set(cfg.sunPos[0] * 1.4, Math.max(24, cfg.sunPos[1] * 1.3), cfg.sunPos[2] * 1.4);
@@ -782,6 +847,24 @@
     if (monkLanternLight) {
       monkLanternLight.intensity = phase === 'night' ? 3.2 : (phase === 'dusk' ? 2.2 : 0.8);
     }
+    lastShadowHalf = -1;
+  }
+
+  function updateDynamicShadowFrustum() {
+    if (!sunLight || !sunLight.shadow || !sunLight.target || !sunDirVec) return;
+    const fx = monkMode ? monkPos.x : orbit.target.x;
+    const fz = monkMode ? monkPos.z : orbit.target.z;
+    const desiredHalf = monkMode ? 36 : Math.max(36, Math.min(150, orbit.radius * 0.74));
+    if (Math.abs(desiredHalf - lastShadowHalf) < 3.0 && Math.hypot(fx - lastShadowX, fz - lastShadowZ) < 4.0) return;
+    lastShadowHalf = desiredHalf;
+    lastShadowX = fx;
+    lastShadowZ = fz;
+    sunLight.target.position.set(fx, 0, fz);
+    sunLight.position.set(fx + sunDirVec.x, sunDirVec.y, fz + sunDirVec.z);
+    const sc = sunLight.shadow.camera;
+    sc.left = -desiredHalf; sc.right = desiredHalf;
+    sc.top = desiredHalf; sc.bottom = -desiredHalf;
+    sc.updateProjectionMatrix();
   }
 
   /* ------------------------------------------------------------------------
@@ -1085,6 +1168,7 @@
       camera.lookAt(orbit.target);
     }
 
+    updateDynamicShadowFrustum();
     renderer.render(scene, camera);
   }
 

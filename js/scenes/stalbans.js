@@ -74,7 +74,7 @@ Peregrinatio.SCENE_HOST.register('stalbans', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Procedural Reused Roman Tile-Brick Texture (Flat terracotta courses from Verulamium) */
     function makeRomanBrickTexture() {
@@ -223,6 +223,8 @@ Peregrinatio.SCENE_HOST.register('stalbans', {
     towerCap.rotation.y = Math.PI / 4;
     towerCap.position.set(0, 42.5, 0);
     body.add(towerCap);
+    // Authentic slender Hertfordshire lead needle spike rising gently above the crossing cap
+    addSpire(body, 0, 44.8, 0, 0.72, 6.5, mat.lead, mat.gold);
 
     /* 2. ENGLAND'S LONGEST MEDIEVAL NAVE (13 Bays, x = -94..-8, 86m Long!) & PRESBYTERY (+8..+52) */
     // Mix of pale Clunch/Limestone on West/South bays & warm Roman Brick on East Norman bays
@@ -268,8 +270,9 @@ Peregrinatio.SCENE_HOST.register('stalbans', {
     });
     // Flanking square crocketed pinnacles on West Front
     [-13.4, -4.6, 4.6, 13.4].forEach(function (pz) {
-      const h = Math.abs(pz) > 10 ? 27 : 29;
+      const h = Math.abs(pz) > 10 ? 26 : 28;
       addBox(body, 1.6, h, 1.6, -94.5, h / 2, pz, matFlintTrim);
+      addSpire(body, -94.5, h, pz, 1.05, 5.4, matClunch, mat.gold);
     });
 
     /* 4. MASSIVE ROMAN-BRICK TRANSEPTS (z = -29..+29) — North Rose Window & South Lancets */

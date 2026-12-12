@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DATA: 25 Interactive 3D Sanctuaries + 9 Shrines In Development,
+   DATA: 39 Interactive 3D Sanctuaries + 1 Shrine In Development,
    Patron Saint Icons, Medieval Cities, Pilgrimage Roads & Durham Saints
    ========================================================================== */
 (function (global) {
@@ -38,11 +38,37 @@
     severnMitre: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#692842" stroke="#e0b44c" stroke-width="1.2"/><path d="M-6,6 Q-2,4 0,6 T6,6" fill="none" stroke="#2c4c6b" stroke-width="1.4"/>',
     richardChalice: '<path d="M-4.5,-5 L4.5,-5 C4.5,0 2,2 0,2 C-2,2 -4.5,0 -4.5,-5 Z M0,2 L0,6 M-3.5,6 L3.5,6" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1.1"/>',
     tyneLantern: '<path d="M-5,5 Q0,-5 5,5" fill="none" stroke="#2c4c6b" stroke-width="1.6"/><rect x="-2" y="-5" width="4" height="5" fill="#e0b44c" stroke="#b33224" stroke-width="0.9"/>',
+    graniteSpire: '<path d="M-5,5 L-5,-2 L-2.5,-7 L0,-2 L0,5 M0,5 L0,-2 L2.5,-7 L5,-2 L5,5" fill="#d8d6d0" stroke="#2c4c6b" stroke-width="1.1"/>',
+    edmundArrow: '<path d="M-6,5 L6,-5 M2,-5 L6,-5 L6,-1" fill="none" stroke="#b33224" stroke-width="1.7" stroke-linecap="round"/><path d="M-4,-6 L0,-2 L4,-6" fill="none" stroke="#e0b44c" stroke-width="1.5"/>',
+    shrewPulpit: '<path d="M-4,5 L-4,-2 L4,-2 L4,5 Z M-5,-2 L0,-6 L5,-2" fill="#b33224" stroke="#e0b44c" stroke-width="1.1"/>',
+    hildaCoil: '<circle cx="0" cy="0" r="5" fill="none" stroke="#2c4c6b" stroke-width="1.7"/><path d="M0,-3 C2.5,-3 2.5,2 -1,2" fill="none" stroke="#e0b44c" stroke-width="1.5"/>',
+    riponCrypt: '<path d="M-6,5 L-6,-1 A6,6 0 0,1 6,-1 L6,5 Z" fill="#e0b44c" fill-opacity="0.35" stroke="#692842" stroke-width="1.6"/><path d="M0,-4 L0,4 M-3,0 L3,0" stroke="#2c4c6b" stroke-width="1.4"/>',
+    starVault: '<circle cx="0" cy="0" r="5.5" fill="#2c4c6b" stroke="#e0b44c" stroke-width="1.1"/><polygon points="0,-4 1.1,-1.1 4,0 1.1,1.1 0,4 -1.1,1.1 -4,0 -1.1,-1.1" fill="#e0b44c"/>',
+    exeterTwins: '<rect x="-6" y="-5" width="4" height="10" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1"/><rect x="2" y="-5" width="4" height="10" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1"/><line x1="-2" y1="2" x2="2" y2="2" stroke="#2c4c6b" stroke-width="1.6"/>',
+    truroThree: '<polygon points="0,-8 2,5 -2,5" fill="#e0b44c" stroke="#2c4c6b" stroke-width="0.9"/><polygon points="-4.8,-5 -3.4,5 -6.2,5" fill="#385e47"/><polygon points="4.8,-5 6.2,5 3.4,5" fill="#385e47"/>',
+    bardseyCross: '<circle cx="0" cy="-1" r="4.2" fill="none" stroke="#2c4c6b" stroke-width="1.3"/><path d="M0,-7.5 L0,7.5 M-5.5,-1 L5.5,-1" stroke="#e0b44c" stroke-width="2.1" stroke-linecap="round"/>',
+    stpaulsDome: '<path d="M-6,4 A6,6 0 0,1 6,4 Z" fill="#2c4c6b" stroke="#e0b44c" stroke-width="1.2"/><path d="M0,-7 L0,-2 M-2,-5 L2,-5" stroke="#e0b44c" stroke-width="1.4"/>',
     becket: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><line x1="-6" y1="6" x2="6" y2="-2" stroke="#241c15" stroke-width="1.6" stroke-linecap="round"/>'
   };
 
-  /* 25 Interactive 3D Sanctuaries + 9 Shrines In Development */
+  /* 39 Interactive 3D Sanctuaries + 1 Shrine In Development */
   const SHRINES = [
+    {
+      id: 'stmachar',
+      name: "St Machar's Cathedral",
+      region: 'Old Aberdeen, Scotland',
+      coords: '57.1695° N, 2.1018° W',
+      tradition: 'Church of Scotland / Medieval Heritage',
+      dedication: 'St Machar (Mochumna) of Aberdeen',
+      founded: 'c. AD 580 (Granite Cathedral c. 1370)',
+      icon: 'graniteSpire',
+      status: 'active',
+      has3D: true,
+      x: 624, y: 326,
+      summary: 'The world’s only fortified granite cathedral beside the curving River Don, famed for its twin machicolated west spires and 1520 painted Heraldic Oak Ceiling.',
+      history: 'Founded on the site where St Columba’s disciple St Machar found the river bending like a bishop’s staff, the silver-grey granite church was enriched by Bishops Elphinstone and Dunbar.',
+      quote: 'Initium sapientiae timor Domini — The fear of the Lord is the beginning of wisdom.'
+    },
     {
       id: 'iona',
       name: 'Iona Abbey',
@@ -52,7 +78,8 @@
       dedication: 'St Columba of Iona (Colum Cille)',
       founded: 'AD 563',
       icon: 'dove',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 342, y: 406,
       summary: 'Founded by St Columba in AD 563, Iona became the radiant cradle of Gaelic monasticism, missionary outreach to Northumbria, and Insular manuscript illumination.',
       history: 'Crossing from Ireland with twelve companions, Columba established a monastic community whose scriptorium helped shape the Insular gospel tradition. Destroyed repeatedly by Viking raids and rebuilt as a Benedictine abbey around 1200, Iona endures as an ecumenical sanctuary of prayer and pilgrimage.',
@@ -89,21 +116,6 @@
       summary: 'Scotland’s greatest medieval cathedral, housing relics of St Andrew the Apostle and drawing pilgrims from across Northern Europe.',
       history: 'Venerated since Pictish times as Kinrymont, St Andrews became the ecclesiastical capital of medieval Scotland. Its colossal Romanesque and Gothic cathedral—once over 119 metres long—stood above the North Sea until the Scottish Reformation of 1559.',
       quote: 'O good Cross, made beautiful by the limbs of the Lord. — Passio Sancti Andreae'
-    },
-    {
-      id: 'whithorn',
-      name: 'Whithorn Priory',
-      region: 'Dumfries & Galloway, Scotland',
-      coords: '54.7327° N, 4.4178° W',
-      tradition: 'Celtic / Early Monastic',
-      dedication: 'St Ninian (Candida Casa)',
-      founded: 'Late 4th / 5th century',
-      icon: 'chirho',
-      status: 'development',
-      x: 454, y: 586,
-      summary: 'Site of St Ninian’s Candida Casa (“Shining White House”), among the earliest documented Christian foundations in Scotland.',
-      history: 'Recorded by the Venerable Bede as a stone church dedicated to St Martin of Tours, Whithorn grew into a royal pilgrimage shrine frequented by Scottish monarchs including King James IV, who journeyed there on foot.',
-      quote: 'A church of stone, built in a manner unusual among the Britons, called Candida Casa. — Bede, Historia Ecclesiastica III.4'
     },
     {
       id: 'lindisfarne',
@@ -170,6 +182,22 @@
       quote: 'Always keep peace and divine charity among yourselves. — Last words of St Cuthbert'
     },
     {
+      id: 'carlisle',
+      name: 'Carlisle Cathedral',
+      region: 'Carlisle, Cumbria, England',
+      coords: '54.8944° N, 2.9389° W',
+      tradition: 'Anglican',
+      dedication: 'The Holy and Undivided Trinity',
+      founded: 'AD 1122',
+      icon: 'starVault',
+      status: 'active',
+      has3D: true,
+      x: 544, y: 584,
+      summary: 'Glowing red Cumbrian sandstone Border cathedral renowned for England’s largest flowing-tracery East Window, its starry blue-and-gold barrel-vault choir ceiling, and medieval Fratry.',
+      history: 'Preserving two massive Norman nave bays after the 1645 Civil War demolition, Carlisle’s luminous fourteenth-century choir displays medieval painted panels of St Cuthbert and St Augustine.',
+      quote: 'Beneath a sky of painted stars in red sandstone, the Border Church keeps watch in peace.'
+    },
+    {
       id: 'downpatrick',
       name: 'Down Cathedral',
       region: 'Downpatrick, County Down, Northern Ireland',
@@ -178,11 +206,44 @@
       dedication: 'St Patrick, St Brigid & St Columba',
       founded: '5th century tradition (Abbey 1183)',
       icon: 'shamrock',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 344, y: 632,
       summary: 'Standing on the Hill of Down in Ulster, traditionally revered as the burial hill of St Patrick alongside St Brigid and St Columba.',
       history: 'From the early monastic church at Saul nearby to the Benedictine abbey established by John de Courcy in 1183, Downpatrick became Ulster’s foremost pilgrimage hill, marked today by a massive Mourne granite slab inscribed “PATRIC”.',
       quote: 'Christ with me, Christ before me, Christ behind me, Christ in me. — Lorica of St Patrick'
+    },
+    {
+      id: 'whitby',
+      name: 'Whitby Abbey',
+      region: 'Whitby, North Yorkshire, England',
+      coords: '54.4886° N, 0.6080° W',
+      tradition: 'Celtic / Benedictine Heritage',
+      dedication: 'St Peter & St Hilda of Whitby',
+      founded: 'AD 657 (Gothic Abbey begun c. 1220)',
+      icon: 'hildaCoil',
+      status: 'active',
+      has3D: true,
+      x: 688, y: 636,
+      summary: 'Dramatic Gothic sea-cliff ruins crowning Whitby’s East Cliff; site of St Hilda’s double monastery, the AD 664 Synod of Whitby, and Cædmon’s Hymn.',
+      history: 'Rising above the North Sea beside the 199 Steps, the ruined North Transept and three-tier East Front lancets remain one of Britain’s most evocative silhouettes.',
+      quote: 'Nu sculon herigean heofonrices weard — Now let us praise the Guardian of the heavenly kingdom. — Cædmon'
+    },
+    {
+      id: 'ripon',
+      name: 'Ripon Cathedral',
+      region: 'Ripon, North Yorkshire, England',
+      coords: '54.1352° N, 1.5205° W',
+      tradition: 'Anglican',
+      dedication: 'St Peter & St Wilfrid',
+      founded: 'AD 672 (St Wilfrid’s Crypt)',
+      icon: 'riponCrypt',
+      status: 'active',
+      has3D: true,
+      x: 634, y: 662,
+      summary: 'Built directly over St Wilfrid’s AD 672 Anglo-Saxon relic crypt—England’s oldest intact cathedral fabric—with a pure 1220 Early English triple-towered silhouette.',
+      history: 'Preserving Wilfrid’s Roman-inspired subterranean stone chamber beneath its crossing, Ripon unites Transitional Gothic masonry, a 15th-century stone Pulpitum, and famous carved misericords.',
+      quote: 'At Ripon he built a basilica of dressed stone with a vaulted crypt beneath the altar. — Life of St Wilfrid'
     },
     {
       id: 'york',
@@ -209,7 +270,8 @@
       dedication: 'St John of Beverley',
       founded: 'c. AD 700',
       icon: 'sanctuary',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 726, y: 706,
       summary: 'Gothic masterpiece housing the tomb of St John of Beverley—teacher of Bede—and famed across medieval England for its sanctuary right.',
       history: 'Founded by St John, Bishop of Hexham and York, Beverley Minster became a celebrated royal pilgrimage site after King Athelstan and later King Henry V attributed victory at Agincourt to St John’s intercession.',
@@ -240,11 +302,28 @@
       dedication: 'St Winefride (Gwenffrewi), Virgin & Martyr',
       founded: '7th century (Well-house c. 1500)',
       icon: 'well',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 526, y: 762,
       summary: 'A healing spring enclosed by a splendid late-Gothic vaulted well-house, notable for unbroken pilgrimage across more than thirteen centuries.',
       history: 'According to medieval Welsh tradition, the spring burst forth where the seventh-century martyr Winefride was struck down and restored to life through St Beuno’s prayers. Even after the Reformation, pilgrims continued to gather quietly at its waters.',
       quote: 'Fons vitae: a spring of living water rising in witness to steadfast faith.'
+    },
+    {
+      id: 'shrewsbury',
+      name: 'Shrewsbury Abbey',
+      region: 'Shrewsbury, Shropshire, England',
+      coords: '52.7076° N, 2.7438° W',
+      tradition: 'Anglican / Benedictine Heritage',
+      dedication: 'St Peter, St Paul & Shrine of St Winefride',
+      founded: 'AD 1083 (Relics of St Winefride 1138)',
+      icon: 'shrewPulpit',
+      status: 'active',
+      has3D: true,
+      x: 554, y: 838,
+      summary: 'Deep red Shropshire sandstone Benedictine abbey beside the River Severn, famed for its colossal Great West Window, St Winefride’s 1138 shrine, and freestanding octagonal Refectory Pulpit.',
+      history: 'Founded by Roger de Montgomery in 1083 and enriched in 1138 by Prior Robert’s translation of St Winefride’s relics, the abbey preserves its massive Norman nave arcades and open-air stone pulpit.',
+      quote: 'Let every guest who crosses the Severn bridge be received as Christ Himself.'
     },
     {
       id: 'walsingham-anglican',
@@ -261,21 +340,6 @@
       summary: 'Rooted in Richeldis de Faverches’s 1061 vision of the Holy House of Nazareth, earning medieval England the title “Our Lady’s Dowry”.',
       history: 'Second only to Canterbury among medieval English shrines, Walsingham welcomed kings, peasants, and Erasmus alike before its destruction in 1538. Restored in the twentieth century, it draws pilgrims to the Holy House and well for healing and prayer.',
       quote: 'Look upon the Incarnation: here the Word was made flesh and dwelt among us.'
-    },
-    {
-      id: 'slipper-chapel',
-      name: 'Slipper Chapel (Catholic National Shrine)',
-      region: 'Houghton St Giles, Norfolk, England',
-      coords: '52.8758° N, 0.8691° E',
-      tradition: 'Catholic',
-      dedication: 'St Catherine of Alexandria & Our Lady of Walsingham',
-      founded: 'c. 1340',
-      icon: 'starMary',
-      status: 'development',
-      x: 816, y: 846,
-      summary: 'Fourteenth-century wayside chapel where medieval pilgrims removed their shoes before walking the final Holy Mile barefoot into Walsingham.',
-      history: 'Surviving the Dissolution as a barn and forge, the Decorated Gothic chapel was restored in 1897 and designated the Catholic National Shrine of Our Lady in 1934.',
-      quote: 'Put off thy shoes from off thy feet, for the place whereon thou standest is holy ground.'
     },
     {
       id: 'peterborough',
@@ -400,10 +464,26 @@
       icon: 'ringCrown',
       status: 'active',
       has3D: true,
-      x: 746, y: 1004,
+      x: 732, y: 1008,
       summary: 'Centred on the jewel-like Cosmati mosaic shrine of King Edward the Confessor, the only major medieval saint’s tomb in England to retain its relics.',
       history: 'Rebuilt by King Henry III in French Rayonnant Gothic specifically to honour St Edward, the abbey unites royal coronation liturgy with Benedictine pilgrimage around the Confessor’s Chapel.',
       quote: 'Domine, dirige nos — Lord, guide us.'
+    },
+    {
+      id: 'stpauls',
+      name: "St Paul's Cathedral, London",
+      region: 'City of London, England',
+      coords: '51.5138° N, 0.0984° W',
+      tradition: 'Anglican',
+      dedication: 'St Paul the Apostle (Ancient Shrine of St Erkenwald)',
+      founded: 'AD 604 (Wren Cathedral 1675–1710)',
+      icon: 'stpaulsDome',
+      status: 'active',
+      has3D: true,
+      x: 768, y: 994,
+      summary: 'Sir Christopher Wren’s Baroque Portland-stone masterpiece atop Ludgate Hill, crowned by its 111m triple dome, Whispering Gallery, twin west bell towers, and gilded High Altar baldachino.',
+      history: 'Standing where St Mellitus founded London’s cathedral in AD 604 and St Erkenwald’s medieval shrine once shone, Wren’s rebuilt cathedral survived the Blitz as London’s beacon of resilience.',
+      quote: 'Si monumentum requiris, circumspice — If you seek his monument, look around you.'
     },
     {
       id: 'salisbury',
@@ -470,6 +550,38 @@
       quote: 'From ancient wattle to vaulted choir, a witness to Christ’s first planting in Britain.'
     },
     {
+      id: 'exeter',
+      name: 'Exeter Cathedral',
+      region: 'Exeter, Devon, England',
+      coords: '50.7225° N, 3.5299° W',
+      tradition: 'Anglican',
+      dedication: 'St Peter the Apostle',
+      founded: 'AD 1050 (Norman Towers c. 1114)',
+      icon: 'exeterTwins',
+      status: 'active',
+      has3D: true,
+      x: 516, y: 1112,
+      summary: 'Uniquely crowned by twin massive 44m Norman transept towers flanking the world’s longest uninterrupted medieval stone tierceron vault (96m), sculpted West Image Screen, and 1484 clock.',
+      history: 'Established by Edward the Confessor and Bishop Leofric—donor of the Anglo-Saxon Exeter Book—the cathedral’s Decorated Gothic choir houses an 18m carved oak Bishop’s Throne.',
+      quote: 'Upon the confession of Christ the living Son of God, this western mother church endures.'
+    },
+    {
+      id: 'truro',
+      name: 'Truro Cathedral',
+      region: 'Truro, Cornwall, England',
+      coords: '50.2640° N, 5.0512° W',
+      tradition: 'Anglican',
+      dedication: 'The Blessed Virgin Mary (Cornish Heritage of St Piran)',
+      founded: 'AD 1880 (Incorporating 16th-C. St Mary’s Aisle)',
+      icon: 'truroThree',
+      status: 'active',
+      has3D: true,
+      x: 438, y: 1168,
+      summary: 'John Loughborough Pearson’s three-spired Cornish granite cathedral soaring to 76m above Truro with verdigris copper roofs and the medieval 16th-century St Mary’s Aisle.',
+      history: 'The first Anglican cathedral raised on a new site since Salisbury in 1220, Truro weaves a surviving Tudor granite parish aisle seamlessly into French-inspired Gothic vaults and three spires.',
+      quote: 'Magnificat anima mea Dominum — My soul doth magnify the Lord.'
+    },
+    {
       id: 'aylesford',
       name: 'Aylesford Priory (The Friars)',
       region: 'Aylesford, Kent, England',
@@ -526,9 +638,13 @@
       tradition: 'Celtic / Early Monastic',
       dedication: 'St Cadfan & the Twenty Thousand Saints',
       founded: '6th century',
-      status: 'development',
+      icon: 'bardseyCross',
+      status: 'active',
+      has3D: true,
       x: 410, y: 822,
-      summary: 'Development slot reserved for the remote tidal island off the Llŷn Peninsula revered in Welsh tradition as the burial ground of twenty thousand saints.'
+      summary: 'Remote tidal island off the Llŷn Peninsula revered in Welsh tradition as the burial ground of twenty thousand saints, crowned by St Mary’s 13th-century abbey tower ruin and lighthouse.',
+      history: 'Founded by St Cadfan in AD 516, Ynys Enlli drew Welsh hermits, bishops, and bards across the swift currents of Bardsey Sound; three pilgrimages here equalled one to Rome.',
+      quote: 'Ynys Enlli, gate of heaven, where twenty thousand saints sleep beneath the sea-wind.'
     },
     {
       id: 'burystedmunds',
@@ -538,9 +654,13 @@
       tradition: 'Benedictine Heritage',
       dedication: 'St Edmund, King & Martyr',
       founded: 'c. AD 903',
-      status: 'development',
+      icon: 'edmundArrow',
+      status: 'active',
+      has3D: true,
       x: 814, y: 906,
-      summary: 'Development slot reserved for the great royal abbey enshrining King Edmund of East Anglia, martyred in AD 869.'
+      summary: 'Great royal Benedictine abbey enshrining King St Edmund (martyred AD 869) and site of the 1214 Magna Carta oath, preserving its intact 1120 Norman Tower and 1347 Abbey Gate.',
+      history: 'Immortalised in Jocelin of Brakelond’s chronicle of Abbot Samson, Bury St Edmunds rose into one of medieval Europe’s grandest royal shrines beside the River Lark.',
+      quote: 'Never will I forsake Christ whom I serve. — Passio Sancti Eadmundi'
     },
     {
       id: 'worcester',

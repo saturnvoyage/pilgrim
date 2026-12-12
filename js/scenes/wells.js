@@ -62,7 +62,7 @@ Peregrinatio.SCENE_HOST.register('wells', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Procedural Wells Astronomical Clock Dial (1390) */
     function makeWellsClockTex() {
@@ -102,7 +102,8 @@ Peregrinatio.SCENE_HOST.register('wells', {
       addBox(body, 10.4, 39, 11.4, -60, 19.5, tz, matDoulting);
       [12, 22, 32, 39].forEach(function (sy) { addBox(body, 11.0, 0.8, 12.0, -60, sy, tz, matTrim); });
       [[-4.8,-5.2],[4.8,-5.2],[-4.8,5.2],[4.8,5.2]].forEach(function (p) {
-        addBox(body, 1.1, 3.8, 1.1, -60 + p[0], 40.9, tz + p[1], matTrim);
+        addBox(body, 1.1, 2.8, 1.1, -60 + p[0], 40.4, tz + p[1], matTrim);
+        addSpire(body, -60 + p[0], 41.8, tz + p[1], 0.78, 4.4, matTrim, null);
       });
     });
     // Central Screen Wall tagged westShell (y=0..5.6 open central portal for Monk!)
@@ -155,7 +156,8 @@ Peregrinatio.SCENE_HOST.register('wells', {
     addBox(body, 13.8, 30, 13.8, 0, 37, 0, matDoulting);
     addBox(body, 14.8, 1.2, 14.8, 0, 52.2, 0, matTrim);
     [[-6.8,-6.8],[6.8,-6.8],[-6.8,6.8],[6.8,6.8]].forEach(function (c) {
-      addBox(body, 1.8, 36, 1.8, c[0], 39, c[1], matTrim);
+      addBox(body, 1.8, 35, 1.8, c[0], 38.5, c[1], matTrim);
+      addSpire(body, c[0], 56.0, c[1], 1.22, 7.2, matTrim, mat.gold);
     });
     [-7.0, 7.0].forEach(function (s) {
       [-2.8, 2.8].forEach(function (o) {

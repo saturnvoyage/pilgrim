@@ -58,7 +58,7 @@ Peregrinatio.SCENE_HOST.register('winchester', {
     }
   ],
   build: function (ctx) {
-    const { body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     const matQuarr  = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#e2dcd0', 'rgba(84,78,68,0.22)', 4, 4), roughness: 0.84 });
     const matTrim   = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#c8c0b2', 'rgba(72,66,58,0.28)', 3, 3), roughness: 0.88 });
@@ -117,6 +117,7 @@ Peregrinatio.SCENE_HOST.register('winchester', {
     [-6.6, 6.6].forEach(function (tz) {
       const wt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.65, 34, 8), matTrim);
       wt.position.set(-88.4, 17, tz); body.add(wt);
+      addSpire(body, -88.4, 34, tz, 1.55, 7.8, matQuarr, mat.gold);
     });
 
     /* 4. HUGE NORMAN TRANSEPTS (z = -32..+32) */

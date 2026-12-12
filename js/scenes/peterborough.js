@@ -126,12 +126,16 @@ Peregrinatio.SCENE_HOST.register('peterborough', {
       addSpire(body, -74, 36, tz, 2.2, 12.5, matBarnack);
     });
     addBox(body, 9.2, 44, 9.2, -62, 22, -16.5, matBarnack); // NW Bell Tower
+    [[-4.2,-4.2],[4.2,-4.2],[-4.2,4.2],[4.2,4.2]].forEach(function (p) {
+      addSpire(body, -62 + p[0], 44.2, -16.5 + p[1], 0.85, 6.2, matTrim);
+    });
 
     /* 2. STOUT 44m SQUARE CENTRAL LANTERN TOWER (Flat Battlements) */
     addBox(body, 15.2, 20, 15.2, 0, 34, 0, matBarnack);
     addBox(body, 16.0, 1.1, 16.0, 0, 44.2, 0, matTrim);
     [[-7.4,-7.4],[7.4,-7.4],[-7.4,7.4],[7.4,7.4]].forEach(function (c) {
-      addBox(body, 1.5, 4.6, 1.5, c[0], 46.5, c[1], matTrim);
+      addBox(body, 1.5, 3.2, 1.5, c[0], 45.8, c[1], matTrim);
+      addSpire(body, c[0], 47.4, c[1], 0.98, 5.4, matTrim);
     });
 
     /* 3. 11-BAY NORMAN NAVE (-66..-8), CHOIR (+8..+42), NORMAN APSE & PERPENDICULAR NEW BUILDING (+42..+65) */

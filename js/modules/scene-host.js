@@ -14,30 +14,345 @@
   P.SCENES = P.SCENES || {};
 
   /* ------------------------------------------------------------------------
-     Procedural Texture Helpers
+     Procedural PBR Texture & Atmospheric Realism Helpers (Zero External Assets)
      ------------------------------------------------------------------------ */
-  function makeAshlarTexture(baseHex, lineHex, repeatX, repeatY) {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = baseHex;
-    g.fillRect(0, 0, 256, 256);
-    for (let r = 0; r < 8; r++) {
-      const y = r * 32, off = (r % 2) * 32;
-      for (let col = -1; col < 5; col++) {
-        const x = col * 64 + off;
-        const v = (Math.random() - 0.5) * 16;
-        g.fillStyle = v > 0 ? 'rgba(255,248,230,0.07)' : 'rgba(30,20,10,0.07)';
-        g.fillRect(x, y, 64, 32);
-        g.strokeStyle = lineHex || 'rgba(72,56,36,0.28)';
-        g.lineWidth = 1.2;
-        g.strokeRect(x, y, 64, 32);
+  let _sharedLeadMaps = null;
+  let _sharedGrassMap = null;
+  let _sharedWaterBump = null;
+  const _ashlarBumpCache = {};
+
+  function getSharedAshlarDetailMaps(repeatX, repeatY) {
+    const key = (repeatX || 3) + 'x' + (repeatY || 3);
+    if (_ashlarBumpCache[key]) return _ashlarBumpCache[key];
+
+    const sz = 512;
+    const bc = document.createElement('canvas'); bc.width = sz; bc.height = sz;
+    const bg = bc.getContext('2d');
+    const rc = document.createElement('canvas'); rc.width = sz; rc.height = sz;
+    const rg = rc.getContext('2d');
+
+    bg.fillStyle = '#c8c8c8'; bg.fillRect(0, 0, sz, sz);
+    rg.fillStyle = '#d4d4d4'; rg.fillRect(0, 0, sz, sz);
+
+    const rows = 10, rowH = sz / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rowH, off = (r % 2) * 56;
+      for (let col = -1; col < 6; col++) {
+        const x = col * 112 + off;
+        const hShade = 175 + ((r * 37 + col * 53) % 46);
+        bg.fillStyle = 'rgb(' + hShade + ',' + hShade + ',' + hShade + ')';
+        bg.fillRect(x + 2, y + 2, 108, rowH - 4);
+
+        const rShade = 196 + ((r * 29 + col * 41) % 34);
+        rg.fillStyle = 'rgb(' + rShade + ',' + rShade + ',' + rShade + ')';
+        rg.fillRect(x + 2, y + 2, 108, rowH - 4);
+
+        /* Recessed mortar groove (dark in bump = recessed, bright in roughness = very matte) */
+        bg.strokeStyle = '#383838'; bg.lineWidth = 3.2; bg.strokeRect(x, y, 112, rowH);
+        rg.strokeStyle = '#f5f5f5'; rg.lineWidth = 3.2; rg.strokeRect(x, y, 112, rowH);
       }
     }
+    /* Fine tactile mineral pitting */
+    for (let i = 0; i < 2400; i++) {
+      const px = (i * 197) % sz, py = (i * 313) % sz;
+      const v = (i % 2 === 0) ? 145 : 225;
+      bg.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.16)';
+      bg.fillRect(px, py, 2, 2);
+    }
+
+    const bumpTex = new THREE.CanvasTexture(bc);
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    bumpTex.repeat.set(repeatX || 3, repeatY || 3);
+
+    const roughTex = new THREE.CanvasTexture(rc);
+    roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+    roughTex.repeat.set(repeatX || 3, repeatY || 3);
+
+    _ashlarBumpCache[key] = { bumpMap: bumpTex, roughnessMap: roughTex };
+    return _ashlarBumpCache[key];
+  }
+
+  function makeAshlarTexture(baseHex, lineHex, repeatX, repeatY) {
+    const sz = 512;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, sz, sz);
+
+    const rows = 10, rowH = sz / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rowH, off = (r % 2) * 56;
+      for (let col = -1; col < 6; col++) {
+        const x = col * 112 + off;
+        const hash = Math.sin(r * 12.9898 + col * 78.233) * 43758.5453;
+        const frac = hash - Math.floor(hash);
+        const delta = (frac - 0.5) * 2.0;
+        g.fillStyle = delta > 0
+          ? 'rgba(255,248,232,' + (delta * 0.095).toFixed(3) + ')'
+          : 'rgba(28,18,10,' + (-delta * 0.105).toFixed(3) + ')';
+        g.fillRect(x, y, 112, rowH);
+
+        /* Subtle top-edge highlight & lower-edge shadow bevel */
+        g.fillStyle = 'rgba(255,250,238,0.06)';
+        g.fillRect(x + 2, y + 2, 108, 3);
+        g.fillStyle = 'rgba(24,16,10,0.06)';
+        g.fillRect(x + 2, y + rowH - 4, 108, 2);
+
+        g.strokeStyle = lineHex || 'rgba(72,56,36,0.28)';
+        g.lineWidth = 1.8;
+        g.strokeRect(x, y, 112, rowH);
+      }
+    }
+
+    /* Fine mineral grain & subtle vertical rain-wash weathering streaks */
+    for (let i = 0; i < 2200; i++) {
+      const px = (i * 223 + 17) % sz;
+      const py = (i * 359 + 41) % sz;
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,250,238,0.055)' : 'rgba(32,22,12,0.055)';
+      g.fillRect(px, py, 2, 2);
+    }
+    for (let s = 0; s < 14; s++) {
+      const sx = (s * 41 + 13) % sz;
+      const grad = g.createLinearGradient(0, 0, 0, sz);
+      grad.addColorStop(0, 'rgba(34,28,20,0.075)');
+      grad.addColorStop(0.55, 'rgba(34,28,20,0.015)');
+      grad.addColorStop(1, 'rgba(38,46,26,0.045)');
+      g.fillStyle = grad;
+      g.fillRect(sx, 0, 14 + (s % 4) * 5, sz);
+    }
+
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX || 3, repeatY || 3);
+    const detail = getSharedAshlarDetailMaps(repeatX || 3, repeatY || 3);
+    tex.userData = { isAshlar: true, bumpMap: detail.bumpMap, roughnessMap: detail.roughnessMap };
     return tex;
+  }
+
+  function getSharedLeadMaps() {
+    if (_sharedLeadMaps) return _sharedLeadMaps;
+    const sz = 256;
+    const bc = document.createElement('canvas'); bc.width = sz; bc.height = sz;
+    const bg = bc.getContext('2d');
+    const rc = document.createElement('canvas'); rc.width = sz; rc.height = sz;
+    const rg = rc.getContext('2d');
+
+    bg.fillStyle = '#808080'; bg.fillRect(0, 0, sz, sz);
+    rg.fillStyle = '#a8a8a8'; rg.fillRect(0, 0, sz, sz);
+
+    /* Standing-seam medieval sheet-lead ribs */
+    for (let x = 0; x < sz; x += 24) {
+      bg.fillStyle = '#eaeaea'; bg.fillRect(x, 0, 3, sz);
+      bg.fillStyle = '#484848'; bg.fillRect(x + 3, 0, 2, sz);
+      rg.fillStyle = '#888888'; rg.fillRect(x, 0, 4, sz);
+    }
+    for (let y = 0; y < sz; y += 64) {
+      bg.fillStyle = '#5a5a5a'; bg.fillRect(0, y, sz, 2);
+    }
+    for (let i = 0; i < 600; i++) {
+      const px = (i * 73) % sz, py = (i * 139) % sz;
+      rg.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(60,60,60,0.12)';
+      rg.fillRect(px, py, 6, 4);
+    }
+
+    const bump = new THREE.CanvasTexture(bc);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(6, 4);
+    const rough = new THREE.CanvasTexture(rc);
+    rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(6, 4);
+    _sharedLeadMaps = { bumpMap: bump, roughnessMap: rough };
+    return _sharedLeadMaps;
+  }
+
+  function getSharedGrassMap() {
+    if (_sharedGrassMap) return _sharedGrassMap;
+    const sz = 256;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 1800; i++) {
+      const x = (i * 97 + 11) % sz, y = (i * 151 + 29) % sz;
+      g.fillStyle = i % 3 === 0 ? 'rgba(220,235,190,0.18)' : 'rgba(60,78,44,0.16)';
+      g.fillRect(x, y, 4 + (i % 5), 4 + ((i * 3) % 5));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16);
+    _sharedGrassMap = tex;
+    return tex;
+  }
+
+  function getSharedWaterBump() {
+    if (_sharedWaterBump) return _sharedWaterBump;
+    const sz = 256;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < sz; y += 8) {
+      g.strokeStyle = y % 16 === 0 ? 'rgba(230,230,230,0.45)' : 'rgba(55,55,55,0.42)';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      for (let x = 0; x <= sz; x += 16) {
+        const dy = Math.sin((x / sz) * Math.PI * 4 + y * 0.25) * 3.5;
+        if (x === 0) g.moveTo(x, y + dy);
+        else g.lineTo(x, y + dy);
+      }
+      g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 14);
+    _sharedWaterBump = tex;
+    return tex;
+  }
+
+  /* Procedural 3-Stop Atmospheric Sky Dome (ShaderMaterial — crisp horizon haze + sun glow) */
+  function createAtmosphericSkyDome() {
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        uTopColor:     { value: new THREE.Color(0x5b89be) },
+        uMidColor:     { value: new THREE.Color(0xaec8df) },
+        uHorizonColor: { value: new THREE.Color(0xe6dfd0) },
+        uSunDir:       { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
+        uSunGlowColor: { value: new THREE.Color(0xfff1cf) },
+        uSunGlowAmt:   { value: 0.42 }
+      },
+      vertexShader: [
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vDir = normalize(position);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uTopColor;',
+        'uniform vec3 uMidColor;',
+        'uniform vec3 uHorizonColor;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uSunGlowColor;',
+        'uniform float uSunGlowAmt;',
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vec3 d = normalize(vDir);',
+        '  float h = clamp(d.y, 0.0, 1.0);',
+        '  vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));',
+        '  col = mix(col, uTopColor, smoothstep(0.20, 0.85, h));',
+        '  float sunDot = max(dot(d, normalize(uSunDir)), 0.0);',
+        '  float glow = pow(sunDot, 10.0) * 0.45 + pow(sunDot, 96.0) * 0.75;',
+        '  col += uSunGlowColor * glow * uSunGlowAmt;',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 16), skyMat);
+    mesh.frustumCulled = false;
+    return { mesh: mesh, material: skyMat };
+  }
+
+  /* Cached Phase-Synced PMREM Environment Generator (IBL for lead, gold, marble, water) */
+  function createEnvMapManager(renderer) {
+    let pmrem = null;
+    const cache = {};
+    try {
+      if (THREE.PMREMGenerator) pmrem = new THREE.PMREMGenerator(renderer);
+    } catch (e) { pmrem = null; }
+
+    return function getEnv(phase, cfg) {
+      if (!pmrem) return null;
+      if (cache[phase]) return cache[phase];
+      try {
+        const envScene = new THREE.Scene();
+        const dome = createAtmosphericSkyDome();
+        dome.material.uniforms.uTopColor.value.setHex(cfg.skyTop);
+        dome.material.uniforms.uMidColor.value.setHex(cfg.skyMid);
+        dome.material.uniforms.uHorizonColor.value.setHex(cfg.skyHor);
+        dome.material.uniforms.uSunDir.value.set(cfg.sPos[0], cfg.sPos[1], cfg.sPos[2]).normalize();
+        dome.material.uniforms.uSunGlowColor.value.setHex(cfg.sunGlow);
+        dome.material.uniforms.uSunGlowAmt.value = cfg.sunGlowAmt;
+        envScene.add(dome.mesh);
+        /* Ground bounce disc inside mini env scene so undersides reflect warm earth */
+        const gDisc = new THREE.Mesh(
+          new THREE.SphereGeometry(480, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+          new THREE.MeshBasicMaterial({ color: cfg.hG, side: THREE.BackSide })
+        );
+        envScene.add(gDisc);
+        const rt = pmrem.fromScene(envScene, 0.04);
+        cache[phase] = rt.texture;
+        dome.mesh.geometry.dispose(); dome.material.dispose();
+        gDisc.geometry.dispose(); gDisc.material.dispose();
+        return cache[phase];
+      } catch (e) {
+        return null;
+      }
+    };
+  }
+
+  /* Upgrade all MeshStandardMaterials in-place (preserves Ghost Walls cloned references!) */
+  function enhanceSceneMaterials(rootScene, renderer, stainedGlassOut) {
+    const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
+      ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
+      : 4;
+    const leadMaps = getSharedLeadMaps();
+    const grassMap = getSharedGrassMap();
+    const waterBump = getSharedWaterBump();
+    const seen = new Set();
+
+    rootScene.traverse(function (obj) {
+      if (!obj.isMesh || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(function (m) {
+        if (!m || seen.has(m)) return;
+        seen.add(m);
+
+        if (m.map && m.map.isTexture) m.map.anisotropy = maxAniso;
+        if (!m.isMeshStandardMaterial) return;
+
+        /* 1. Ashlar & custom masonry/brick/flint/incised textures -> crisp bump & roughness */
+        if (m.map && m.map.userData && m.map.userData.isAshlar) {
+          if (!m.bumpMap) { m.bumpMap = m.map.userData.bumpMap; m.bumpScale = 0.16; }
+          if (!m.roughnessMap) { m.roughnessMap = m.map.userData.roughnessMap; }
+          m.envMapIntensity = 0.34;
+        } else if (m.map && m.emissiveIntensity >= 0.3) {
+          /* 2. Stained-glass windows: track for liturgical luminance & give subtle glass sheen */
+          m.metalness = Math.max(m.metalness || 0, 0.12);
+          m.envMapIntensity = 0.9;
+          if (stainedGlassOut) stainedGlassOut.push({ mat: m, base: m.emissiveIntensity });
+        } else if (m.map) {
+          /* 3. Other mapped surfaces (Roman brick, knapped flint, incised piers, chequered floor) */
+          if (!m.bumpMap && m.roughness > 0.5) { m.bumpMap = m.map; m.bumpScale = 0.11; }
+          m.envMapIntensity = m.roughness < 0.5 ? 0.85 : 0.36;
+        } else if (m.color) {
+          /* 4. Unmapped palette materials: lead/slate roofs, gold, water, marble, grass */
+          const hex = m.color.getHex();
+          if (m.metalness >= 0.65) {
+            m.envMapIntensity = 1.28; // Gilded crosses, organ pipes, shrines
+          } else if (m.roughness <= 0.32 && m.metalness >= 0.15) {
+            /* Water planes */
+            if (!m.bumpMap) { m.bumpMap = waterBump; m.bumpScale = 0.08; }
+            m.envMapIntensity = 1.18;
+          } else if (m.metalness >= 0.2 && m.roughness >= 0.5 && m.roughness <= 0.72) {
+            /* Lead & slate pitched roofs -> standing-seam ribs + sky reflection */
+            if (!m.bumpMap) { m.bumpMap = leadMaps.bumpMap; m.bumpScale = 0.12; }
+            if (!m.roughnessMap) { m.roughnessMap = leadMaps.roughnessMap; }
+            m.envMapIntensity = 0.82;
+          } else if (m.roughness <= 0.42 && m.metalness >= 0.1) {
+            /* Purbeck marble shafts & tomb slabs */
+            m.envMapIntensity = 0.95;
+          } else if (hex === 0x4b6340 || hex === 0x3c5236 || hex === 0x3f5837 || hex === 0x3f5637 || hex === 0x3d5736) {
+            /* Subtle meadow grain on flat grass expanses */
+            m.map = grassMap;
+            m.envMapIntensity = 0.22;
+          } else {
+            m.envMapIntensity = 0.35;
+          }
+        }
+
+        if (m.bumpMap && m.bumpMap.isTexture) m.bumpMap.anisotropy = maxAniso;
+        if (m.roughnessMap && m.roughnessMap.isTexture) m.roughnessMap.anisotropy = maxAniso;
+        m.needsUpdate = true;
+      });
+    });
   }
 
   function makeStainedGlassTexture(style) {
@@ -252,6 +567,28 @@
     return new THREE.Mesh(new THREE.TubeGeometry(curve, 20, radius || 0.28, 8, false), mat);
   }
 
+  /* Shared Faceted Gothic Spire / Pinnacle Spirelet Helper (8-sided LatheGeometry, ZERO cones) */
+  function addSpire(parent, x, y, z, baseR, height, spireMat, crossMat) {
+    const pts = [
+      new THREE.Vector2(baseR, 0),
+      new THREE.Vector2(baseR * 0.66, height * 0.34),
+      new THREE.Vector2(baseR * 0.32, height * 0.68),
+      new THREE.Vector2(baseR * 0.10, height * 0.90),
+      new THREE.Vector2(0.025, height)
+    ];
+    const sp = new THREE.Mesh(new THREE.LatheGeometry(pts, 8), spireMat);
+    sp.position.set(x, y, z);
+    sp.castShadow = true;
+    sp.receiveShadow = true;
+    parent.add(sp);
+    if (crossMat) {
+      const ch = Math.max(0.9, Math.min(2.4, height * 0.14));
+      addBox(parent, 0.11, ch, 0.11, x, y + height + ch * 0.45, z, crossMat);
+      addBox(parent, 0.11, 0.11, ch * 0.52, x, y + height + ch * 0.65, z, crossMat);
+    }
+    return sp;
+  }
+
   function makeDefaultPalette() {
     const stoneTex = makeAshlarTexture('#d8ceb8', 'rgba(72,58,40,0.25)', 3, 3);
     const trimTex  = makeAshlarTexture('#c2b59a', 'rgba(64,50,34,0.30)', 3, 3);
@@ -413,12 +750,19 @@
     let camera = null;
     let hemiLight = null;
     let sunLight = null;
+    let fillLight = null;
+    let skyDome = null;
+    let getPhaseEnv = null;
     let sunMesh = null;
     let moonMesh = null;
     let starField = null;
     let roofGroup = null;
     let candleLights = [];
+    let stainedGlassMats = [];
     let currentPhase = 'day';
+    const sunDirVec = new THREE.Vector3(100, 155, 76);
+    let lastShadowHalf = 155;
+    let lastShadowX = 0, lastShadowZ = 0;
 
     /* Toggle state (default: roof visible & button cuts away; if toggleInitialVisible===false, button reconstructs) */
     const toggleStartsVisible = spec.toggleInitialVisible !== false;
@@ -555,28 +899,36 @@
       if (!scene) return;
       const table = {
         dawn: {
-          bg: 0xd9b89c, fog: 0xd9b89c, fogD: 0.0017,
-          hSky: 0xffe2c2, hG: 0x4b423c, hI: 0.66,
-          sCol: 0xffb36b, sI: 1.06, sPos: [155, 58, 95],
-          sunV: true, moonV: false, starOp: 0.12
+          bg: 0xd9b89c, fog: 0xdab99c, fogD: 0.0015,
+          skyTop: 0x4b6b96, skyMid: 0xc29382, skyHor: 0xf2c99e, sunGlow: 0xffc985, sunGlowAmt: 0.65,
+          hSky: 0xffe2c2, hG: 0x4b423c, hI: 0.64,
+          sCol: 0xffb36b, sI: 1.08, sPos: [155, 58, 95],
+          fCol: 0x9cb4d6, fI: 0.24, glassMult: 1.12,
+          sunV: true, moonV: false, starOp: 0.14
         },
         day: {
-          bg: 0xcbdbe8, fog: 0xcbdbe8, fogD: 0.0013,
-          hSky: 0xfff8eb, hG: 0x495b3e, hI: 0.78,
-          sCol: 0xfff3d8, sI: 1.22, sPos: [100, 155, 76],
+          bg: 0xcbdbe8, fog: 0xd7e1e8, fogD: 0.0011,
+          skyTop: 0x4f80b8, skyMid: 0xa2c1dc, skyHor: 0xe6e1d4, sunGlow: 0xfff2cc, sunGlowAmt: 0.42,
+          hSky: 0xfff8eb, hG: 0x495b3e, hI: 0.72,
+          sCol: 0xfff3d8, sI: 1.24, sPos: [100, 155, 76],
+          fCol: 0xadc6e0, fI: 0.26, glassMult: 0.92,
           sunV: true, moonV: false, starOp: 0
         },
         dusk: {
-          bg: 0x2d2a42, fog: 0x2d2a42, fogD: 0.0020,
-          hSky: 0xd4846a, hG: 0x241f2d, hI: 0.42,
-          sCol: 0xff7b47, sI: 0.62, sPos: [-145, 42, -88],
-          sunV: true, moonV: true, starOp: 0.45
+          bg: 0x2d2a42, fog: 0x3b2f45, fogD: 0.0017,
+          skyTop: 0x161b33, skyMid: 0x4f3554, skyHor: 0xd97d54, sunGlow: 0xff8a4f, sunGlowAmt: 0.72,
+          hSky: 0xd4846a, hG: 0x241f2d, hI: 0.40,
+          sCol: 0xff7b47, sI: 0.66, sPos: [-145, 42, -88],
+          fCol: 0x6273a6, fI: 0.18, glassMult: 1.48,
+          sunV: true, moonV: true, starOp: 0.48
         },
         night: {
-          bg: 0x070b15, fog: 0x070b15, fogD: 0.0022,
+          bg: 0x070b15, fog: 0x0a0f1d, fogD: 0.0019,
+          skyTop: 0x040710, skyMid: 0x0c1428, skyHor: 0x1b2640, sunGlow: 0x9bb6e6, sunGlowAmt: 0.24,
           hSky: 0x2a3b64, hG: 0x10131c, hI: 0.24,
-          sCol: 0x8ea9db, sI: 0.26, sPos: [-120, 125, -110],
-          sunV: false, moonV: true, starOp: 0.92
+          sCol: 0x8ea9db, sI: 0.28, sPos: [-120, 125, -110],
+          fCol: 0x3b4d7a, fI: 0.12, glassMult: 1.78,
+          sunV: false, moonV: true, starOp: 0.94
         }
       };
       const cfg = table[phase] || table.day;
@@ -588,7 +940,28 @@
       hemiLight.intensity = cfg.hI;
       sunLight.color.setHex(cfg.sCol);
       sunLight.intensity = cfg.sI;
-      sunLight.position.set(cfg.sPos[0], cfg.sPos[1], cfg.sPos[2]);
+      sunDirVec.set(cfg.sPos[0], cfg.sPos[1], cfg.sPos[2]);
+      sunLight.position.copy(sunDirVec);
+      if (fillLight) {
+        fillLight.color.setHex(cfg.fCol);
+        fillLight.intensity = cfg.fI;
+        fillLight.position.set(-cfg.sPos[0] * 0.7, Math.max(55, cfg.sPos[1] * 0.55), -cfg.sPos[2] * 0.7);
+      }
+      if (skyDome) {
+        skyDome.material.uniforms.uTopColor.value.setHex(cfg.skyTop);
+        skyDome.material.uniforms.uMidColor.value.setHex(cfg.skyMid);
+        skyDome.material.uniforms.uHorizonColor.value.setHex(cfg.skyHor);
+        skyDome.material.uniforms.uSunDir.value.copy(sunDirVec).normalize();
+        skyDome.material.uniforms.uSunGlowColor.value.setHex(cfg.sunGlow);
+        skyDome.material.uniforms.uSunGlowAmt.value = cfg.sunGlowAmt;
+      }
+      if (getPhaseEnv) {
+        const envTex = getPhaseEnv(phase, cfg);
+        if (envTex) scene.environment = envTex;
+      }
+      for (let i = 0; i < stainedGlassMats.length; i++) {
+        stainedGlassMats[i].mat.emissiveIntensity = Math.min(1.15, stainedGlassMats[i].base * cfg.glassMult);
+      }
       sunMesh.visible = cfg.sunV;
       sunMesh.position.set(cfg.sPos[0] * 1.4, Math.max(24, cfg.sPos[1] * 1.3), cfg.sPos[2] * 1.4);
       moonMesh.visible = cfg.moonV;
@@ -596,6 +969,24 @@
       if (monkLanternLight) {
         monkLanternLight.intensity = phase === 'night' ? 3.2 : (phase === 'dusk' ? 2.2 : 0.8);
       }
+      lastShadowHalf = -1; // Force shadow frustum refresh
+    }
+
+    function updateDynamicShadowFrustum() {
+      if (!sunLight || !sunLight.shadow || !sunLight.target) return;
+      const fx = monkMode ? monkPos.x : orbit.target.x;
+      const fz = monkMode ? monkPos.z : orbit.target.z;
+      const desiredHalf = monkMode ? 38 : Math.max(36, Math.min(165, orbit.radius * 0.74));
+      if (Math.abs(desiredHalf - lastShadowHalf) < 3.0 && Math.hypot(fx - lastShadowX, fz - lastShadowZ) < 4.0) return;
+      lastShadowHalf = desiredHalf;
+      lastShadowX = fx;
+      lastShadowZ = fz;
+      sunLight.target.position.set(fx, 0, fz);
+      sunLight.position.set(fx + sunDirVec.x, sunDirVec.y, fz + sunDirVec.z);
+      const sc = sunLight.shadow.camera;
+      sc.left = -desiredHalf; sc.right = desiredHalf;
+      sc.top = desiredHalf; sc.bottom = -desiredHalf;
+      sc.updateProjectionMatrix();
     }
 
     function setViewpoint(key) {
@@ -697,6 +1088,7 @@
         camera.lookAt(orbit.target);
       }
 
+      updateDynamicShadowFrustum();
       renderer.render(scene, camera);
     }
 
@@ -727,16 +1119,29 @@
       hemiLight = new THREE.HemisphereLight(0xfff8eb, 0x495b3e, 0.78);
       scene.add(hemiLight);
 
-      sunLight = new THREE.DirectionalLight(0xfff3d8, 1.22);
+      sunLight = new THREE.DirectionalLight(0xfff3d8, 1.24);
       sunLight.position.set(100, 155, 76);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.camera.near = 20;
-      sunLight.shadow.camera.far = 460;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.06;
+      sunLight.shadow.camera.near = 18;
+      sunLight.shadow.camera.far = 480;
       const sd = 155;
       sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
       sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
       scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      /* Soft sky-bounce fill light opposite sun so shadowed stonework keeps sculptural depth */
+      fillLight = new THREE.DirectionalLight(0xadc6e0, 0.26);
+      fillLight.position.set(-70, 85, -55);
+      scene.add(fillLight);
+
+      /* Atmospheric 3-stop sky dome & cached PMREM environment reflections */
+      skyDome = createAtmosphericSkyDome();
+      scene.add(skyDome.mesh);
+      getPhaseEnv = createEnvMapManager(renderer);
 
       /* 3D Sun, Moon & Stars */
       sunMesh = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 20), new THREE.MeshBasicMaterial({ color: 0xffe69c }));
@@ -796,6 +1201,7 @@
         roof: roofGroup,
         mat: mat,
         addBox: addBox,
+        addSpire: addSpire,
         addShellBox: addShellBox,
         addShellMesh: addShellMesh,
         addCandle: addCandle,
@@ -812,6 +1218,8 @@
       Object.keys(shellGroups).forEach(function (name) {
         body.add(shellGroups[name].group);
       });
+      stainedGlassMats = [];
+      enhanceSceneMaterials(scene, renderer, stainedGlassMats);
 
       /* Walkable Monk Avatar */
       if (hasMonk) {
@@ -1007,5 +1415,14 @@
     return controller;
   }
 
-  P.SCENE_HOST = { register: register };
+  P.SCENE_HOST = {
+    register: register,
+    realism: {
+      makeAshlarTexture: makeAshlarTexture,
+      createAtmosphericSkyDome: createAtmosphericSkyDome,
+      createEnvMapManager: createEnvMapManager,
+      enhanceSceneMaterials: enhanceSceneMaterials,
+      addSpire: addSpire
+    }
+  };
 })(window);

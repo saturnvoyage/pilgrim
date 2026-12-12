@@ -64,7 +64,7 @@ Peregrinatio.SCENE_HOST.register('york', {
     }
   ],
   build: function (ctx) {
-    const { body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Pale Magnesian Limestone (Tadcaster stone) */
     const matLime = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#e3dbc8', 'rgba(92,82,66,0.22)', 4, 4), roughness: 0.84 });
@@ -130,7 +130,8 @@ Peregrinatio.SCENE_HOST.register('york', {
     addBox(body, 2.0, 31, 33, 78, 15.5, 0, matLime);
     addBox(body, 2.4, 23, 10.6, 78, 15.5, 0, matEastGlass);
     [-16.5, 16.5].forEach(function (ez) {
-      addBox(body, 3.2, 36, 3.2, 78.4, 18, ez, matTrim); // East corner buttress turrets
+      addBox(body, 3.2, 36, 3.2, 78.4, 18, ez, matTrim);
+      addSpire(body, 78.4, 36, ez, 1.85, 7.6, matTrim, mat.gold);
     });
 
     /* 4. FLAT-TOPPED CENTRAL LANTERN TOWER (72m High — Zero Cones) */
@@ -163,7 +164,9 @@ Peregrinatio.SCENE_HOST.register('york', {
       });
       // 8 slender square pinnacles (4 corners + 4 mid-faces) rising to 60.5m
       [[-5.2,-5.2],[5.2,-5.2],[-5.2,5.2],[5.2,5.2],[0,-5.2],[0,5.2],[-5.2,0],[5.2,0]].forEach(function (p) {
-        addBox(body, 1.1, 6.5, 1.1, -74.5 + p[0], 57.2, tz + p[1], matTrim);
+        const isCorner = (p[0] !== 0 && p[1] !== 0);
+        addBox(body, 1.05, 4.2, 1.05, -74.5 + p[0], 56.1, tz + p[1], matTrim);
+        addSpire(body, -74.5 + p[0], 58.2, tz + p[1], isCorner ? 0.82 : 0.66, isCorner ? 5.8 : 4.2, matTrim, isCorner ? mat.gold : null);
       });
       addBox(body, 0.5, 11, 4.2, -80.2, 46, tz, matWestGlass);
     });

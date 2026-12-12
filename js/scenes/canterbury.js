@@ -67,7 +67,7 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Warm Pale Caen Limestone */
     const matCaen = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#dfd4be', 'rgba(84,72,56,0.25)', 4, 4), roughness: 0.85 });
@@ -122,6 +122,7 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     [-16.5, 16.5].forEach(function (sz) {
       const stTower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 34, 12), matTrim);
       stTower.position.set(41.5, 17, sz); body.add(stTower);
+      addSpire(body, 41.5, 34, sz, 3.25, 7.5, mat.lead, mat.gold);
     });
 
     /* 3. ELEVATED TRINITY CHAPEL (+46..+66) & THE CORONA ROTUNDA (+66..+78) */
@@ -157,6 +158,7 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     [[-8.0,-8.0],[8.0,-8.0],[-8.0,8.0],[8.0,8.0]].forEach(function (c) {
       const oct = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 48, 8), matTrim);
       oct.position.set(-10 + c[0], 50, c[1]); body.add(oct);
+      addSpire(body, -10 + c[0], 74, c[1], 1.48, 7.2, matTrim, mat.gold);
     });
     [-7.9, 7.9].forEach(function (s) {
       [-3.0, 3.0].forEach(function (o) {
@@ -170,7 +172,8 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
       addBox(body, 9.6, 47, 9.6, -72.5, 23.5, tz, matCaen);
       [15, 29, 43, 47].forEach(function (sy) { addBox(body, 10.2, 0.8, 10.2, -72.5, sy, tz, matTrim); });
       [[-4.4,-4.4],[4.4,-4.4],[-4.4,4.4],[4.4,4.4]].forEach(function (p) {
-        addBox(body, 1.1, 5.4, 1.1, -72.5 + p[0], 49.7, tz + p[1], matTrim);
+        addBox(body, 1.1, 3.8, 1.1, -72.5 + p[0], 48.9, tz + p[1], matTrim);
+        addSpire(body, -72.5 + p[0], 50.8, tz + p[1], 0.82, 5.4, matTrim, mat.gold);
       });
     });
     // Projecting South-West Porch

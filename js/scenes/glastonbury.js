@@ -64,7 +64,7 @@ Peregrinatio.SCENE_HOST.register('glastonbury', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture } = ctx;
 
     const matStone = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#d8c7a3', 'rgba(82,68,46,0.28)', 4, 4), roughness: 0.88 });
     const matDark  = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#bfa984', 'rgba(68,54,36,0.34)', 3, 3), roughness: 0.92 });
@@ -167,6 +167,10 @@ Peregrinatio.SCENE_HOST.register('glastonbury', {
     addBox(roof, 40, 21, 1.2,  28, 10.5, -11.8, matStone);
     addBox(roof, 40, 21, 1.2,  28, 10.5,  11.8, matStone);
     addBox(roof, 15, 22, 15, 0, 35, 0, matStone); // Reconstructed Central Crossing Tower (46m)
+    [[-7.2,-7.2],[7.2,-7.2],[-7.2,7.2],[7.2,7.2]].forEach(function (c) {
+      addSpire(roof, c[0], 46, c[1], 1.05, 6.2, matDark, mat.gold);
+    });
+    addSpire(roof, 0, 46, 0, 4.6, 22.0, matSlate, mat.gold); // Reconstructed medieval crossing spire
     const rNave = createGableRoof(26, 14.2, 6.2, matSlate); rNave.position.set(-20, 21, 0); roof.add(rNave);
     const rChoir = createGableRoof(41, 14.2, 6.2, matSlate); rChoir.position.set(28, 21, 0); roof.add(rChoir);
     const rLady = createGableRoof(22.2, 13.4, 4.2, matSlate); rLady.position.set(-54, 12.5, 0); roof.add(rLady);

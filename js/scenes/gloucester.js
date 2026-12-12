@@ -57,7 +57,7 @@ Peregrinatio.SCENE_HOST.register('gloucester', {
     }
   ],
   build: function (ctx) {
-    const { body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     const matCotswold = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#dfd1b2', 'rgba(84,68,46,0.24)', 4, 4), roughness: 0.85 });
     const matTrim     = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#c7b694', 'rgba(72,56,36,0.30)', 3, 3), roughness: 0.89 });
@@ -80,7 +80,8 @@ Peregrinatio.SCENE_HOST.register('gloucester', {
       addBox(body, 0.8, 2.6, 1.2,  7.2, 64.5, k, matTrim);
     }
     [[-7.2,-7.2],[7.2,-7.2],[-7.2,7.2],[7.2,7.2]].forEach(function (c) {
-      addBox(body, 1.7, 46, 1.7, c[0], 46, c[1], matTrim);
+      addBox(body, 1.7, 44, 1.7, c[0], 45, c[1], matTrim);
+      addSpire(body, c[0], 67, c[1], 1.18, 8.6, matTrim, mat.gold);
     });
     [-7.5, 7.5].forEach(function (s) {
       [-2.8, 2.8].forEach(function (o) {

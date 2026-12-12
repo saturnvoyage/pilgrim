@@ -65,7 +65,7 @@ Peregrinatio.SCENE_HOST.register('lincoln', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addSpire, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     const matLincStone = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#e3d5b7', 'rgba(84,70,48,0.24)', 4, 4), roughness: 0.84 });
     const matTrim      = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#cab896', 'rgba(72,58,40,0.30)', 3, 3), roughness: 0.88 });
@@ -90,6 +90,7 @@ Peregrinatio.SCENE_HOST.register('lincoln', {
     [44, 62, 81].forEach(function (sy) { addBox(body, 17.5, 1.3, 17.5, -6, sy, 0, matTrim); });
     [[-8.4,-8.4],[8.4,-8.4],[-8.4,8.4],[8.4,8.4]].forEach(function (c) {
       addBox(body, 2.2, 59, 2.2, -6 + c[0], 55.5, c[1], matTrim);
+      addSpire(body, -6 + c[0], 85.0, c[1], 1.45, 7.8, matTrim, mat.gold);
     });
     [-8.4, 8.4].forEach(function (s) {
       [-3.2, 3.2].forEach(function (o) {
@@ -103,7 +104,8 @@ Peregrinatio.SCENE_HOST.register('lincoln', {
       addBox(body, 10.6, 59, 10.6, -68, 29.5, tz, matLincStone);
       [20, 36, 50, 59].forEach(function (sy) { addBox(body, 11.2, 0.9, 11.2, -68, sy, tz, matTrim); });
       [[-4.9,-4.9],[4.9,-4.9],[-4.9,4.9],[4.9,4.9]].forEach(function (p) {
-        addBox(body, 1.15, 4.8, 1.15, -68 + p[0], 61.4, tz + p[1], matTrim);
+        addBox(body, 1.15, 3.6, 1.15, -68 + p[0], 60.8, tz + p[1], matTrim);
+        addSpire(body, -68 + p[0], 62.6, tz + p[1], 0.85, 5.4, matTrim, mat.gold);
       });
       addBox(body, 0.45, 11, 3.8, -73.4, 50, tz, matGlass);
     });
@@ -115,6 +117,7 @@ Peregrinatio.SCENE_HOST.register('lincoln', {
     [-25.5, 25.5].forEach(function (wz) {
       const wt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.65, 34, 8), matTrim);
       wt.position.set(-73.4, 17, wz); body.add(wt);
+      addSpire(body, -73.4, 34, wz, 1.58, 9.2, matLincStone, mat.gold);
     });
 
     /* 3. NAVE (-65..-15), ST HUGH'S CHOIR (+3..+40) & ANGEL CHOIR (+40..+72) */
@@ -139,7 +142,7 @@ Peregrinatio.SCENE_HOST.register('lincoln', {
     // Great East Front (+72) & Colossal 8-Light Angel Choir East Window
     addBox(body, 2.0, 28, 28, 72, 14, 0, matLincStone);
     addBox(body, 2.4, 18.5, 10.4, 72, 13.5, 0, matGlass);
-    [-14, 14].forEach(function (ez) { addBox(body, 2.6, 33, 2.6, 72.4, 16.5, ez, matTrim); });
+    [-14, 14].forEach(function (ez) { addBox(body, 2.6, 33, 2.6, 72.4, 16.5, ez, matTrim); addSpire(body, 72.4, 33, ez, 1.6, 7.4, matTrim, mat.gold); });
 
     /* 4. DOUBLE TRANSEPTS: Dean's Eye (NW Rose) & Bishop's Eye (SW Rose) + Eastern Choir Transepts */
     addBox(body, 17, 26, 1.6, -6, 13, -34, matLincStone);
