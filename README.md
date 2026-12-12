@@ -34,13 +34,7 @@ Released under the [MIT License](./LICENSE).
   - **East & Midlands (6):** Lincoln Cathedral (83 m tower, Angel Choir & Decagonal Chapter House), Shrine of Our Lady of Walsingham (Holy House & 1061 Priory Arch), Peterborough Cathedral (triple-arched West Front & painted wooden ceiling), Ely Cathedral (spired West Tower & rotated Octagon Lantern), King's College Chapel Cambridge (fan vaults & Rubens altar), Worcester Cathedral (Severn bank, King John's Tomb & circular Chapter House).
   - **Wales & South-West (4):** St Davids Cathedral (purple sandstone in Glyn Rhosyn & Bishop's Palace), Gloucester Cathedral (68.5 m filigree tower, fan-vaulted Cloister & Crécy Window), Wells Cathedral (45 m sculpted West Front & Scissor Arches), Glastonbury Abbey (1184 Lady Chapel, Abbot's Kitchen & reconstruction toggle).
   - **South & South-East (7):** Christ Church Cathedral Oxford (44 m broach spire & Tom Quad/Tom Tower), St Albans Cathedral (44 m Roman-brick tower & England's longest nave), Westminster Abbey (Hawksmoor towers, Cosmati Pavement & Henry VII Chapel), Salisbury Cathedral (123 m spire — Britain's tallest — & 1215 Magna Carta), Winchester Cathedral (170 m nave, Mortuary Chests & St Swithun's Shrine), Chichester Cathedral (82 m spire & freestanding Bell Tower), Canterbury Cathedral (Bell Harry Tower & Becket's vigil candle).
-
-## Shrine Roster
-
-| Status | Count | Sites |
-| :--- | :---: | :--- |
-| **Interactive 3D Sanctuary** | 25 | St Andrews Cathedral, St Giles' Cathedral (Edinburgh), Glasgow Cathedral, Holy Island of Lindisfarne, Hexham Abbey, Newcastle Cathedral, Durham Cathedral, York Minster, Lincoln Cathedral, Shrine of Our Lady of Walsingham, Peterborough Cathedral, Ely Cathedral, King's College Chapel (Cambridge), Worcester Cathedral, St Davids Cathedral, Gloucester Cathedral, Christ Church Cathedral (Oxford), St Albans Cathedral, Westminster Abbey, Wells Cathedral, Glastonbury Abbey, Salisbury Cathedral, Winchester Cathedral, Chichester Cathedral, Canterbury Cathedral |
-| **In Development (Map + Folio)** | 9 | Iona Abbey, Whithorn Priory, Down Cathedral, Beverley Minster, St Winefride's Well, Slipper Chapel (Catholic), Aylesford Priory, Bardsey Island (Ynys Enlli), Bury St Edmunds Abbey |
+  
 
 ## Repository Structure
 
