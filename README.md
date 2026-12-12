@@ -21,24 +21,26 @@ Released under the [MIT License](./LICENSE).
 
 - **Illuminated Map of Great Britain & Northern Ireland**
   - Custom vector cartography featuring coastlines, rivers, mountain ridges, medieval pilgrimage routes, and 10 historic cities.
-  - Smooth damped pan and zoom (mouse drag with inertia, zoom-to-cursor wheel, pinch-to-zoom, keyboard navigation).
-  - **20 active shrines** with individual patron-saint medallions and **5 planned development slots** reserved for future expansion.
+  - Smooth damped pan and zoom (mouse drag with inertia, zoom-to-cursor wheel, pinch-to-zoom, keyboard navigation) plus a collapsible **Index (26)** directory.
+  - **21 active shrines** (5 with full interactive 3D sanctuaries, 16 manuscript folios) and **5 planned development slots**.
 - **Liturgical Day–Night Cycle & Horologium**
   - Four-state canonical cycle (**Lauds**, **Sext**, **Vespers**, **Compline**) synchronized with a top-right astronomical dial.
-  - Nocturnal view transitions the entire interface and renders candlelit halos across shrines and interiors.
+  - Nocturnal view transitions the entire interface and renders candlelit halos across shrines and 3D interiors.
 - **Procedural Sacred Audio**
   - Synthesized Web Audio API Dorian-mode chant rotating across four medieval hymn settings, with bronze church bells tolling at `06:00`, `12:00`, `18:00`, and `24:00` when audio is enabled.
-- **Interactive 3D Durham Cathedral (`#shrine/durham`)**
-  - Full-viewport Three.js architectural model built to proportional 1:1 m massing (143 m overall length, 66 m two-stage central tower, 44 m twin western towers, extruded gable roofs, Galilee Chapel undercroft, East Rose Window, and South Cloister Garth).
-  - Unrestricted 360° orbit, pan, and zoom alongside a walkable **Monk Mode (`M`)** with camera-relative movement.
-  - Vertically stacked illuminated medallions for **St Cuthbert** and **St Bede** with historical biographies and quotations.
+- **5 Interactive 3D Sanctuaries (1:1 m Proportional Massing, Zero Cones, Walk as Monk `M`)**
+  - **Durham Cathedral (`#shrine/durham`):** 66 m two-stage central tower, 44 m twin western towers, Galilee Chapel undercroft, East Rose Window, South Cloister Garth, St Cuthbert & St Bede medallions.
+  - **York Minster (`#shrine/york`):** 72 m central lantern tower, 60 m pinnacled western towers, procedural stained glass (*Great East Window*, *Heart of Yorkshire*, *Five Sisters*, *Rose Window*), Octagonal Chapter House, Quire Screen & Grand Organ, St William & St Paulinus medallions.
+  - **King's College Chapel, Cambridge (`#shrine/kingscollege`):** 12-bay Perpendicular vessel, flared fan vaults, Tudor ogee-domed corner turrets, Flemish stained glass, Rubens's *Adoration of the Magi*, River Cam & The Backs, King Henry VI & St Nicholas medallions.
+  - **Canterbury Cathedral (`#shrine/canterbury`):** 72 m Bell Harry Tower, twin western towers, double transepts, NW Martyrdom, elevated Trinity Chapel with St Thomas Becket's vigil candle, The Corona, Great Cloister & Christ Church Gate, St Augustine & St Thomas Becket medallions.
+  - **Lindisfarne Priory (`#shrine/lindisfarne`):** Reddish-ochre Northumbrian ruins, iconic chevron-ringed Rainbow Arch, **Reconstruct Norman Priory** toggle, open *Lindisfarne Gospels* Scriptorium lectern, St Cuthbert's Isle & Beblowe Crag, St Aidan & St Eadfrith medallions.
 
 ## Shrine Roster
 
 | Status | Count | Sites |
 | :--- | :---: | :--- |
-| **Interactive 3D + Folio** | 1 | Durham Cathedral (St Cuthbert & St Bede) |
-| **Active Map + Folio** | 19 | Iona Abbey, Whithorn Priory, St Andrews Cathedral, Lindisfarne, Hexham Abbey, York Minster, Beverley Minster, Down Cathedral, St Winefride's Well, Walsingham (Anglican), Slipper Chapel (Catholic), Ely Cathedral, St Davids Cathedral, St Albans Cathedral, Westminster Abbey, Winchester Cathedral, Glastonbury Abbey, Aylesford Priory, Canterbury Cathedral |
+| **Interactive 3D + Folio** | 5 | Durham Cathedral, York Minster, King's College Chapel (Cambridge), Canterbury Cathedral, Holy Island of Lindisfarne |
+| **Active Map + Folio** | 16 | Iona Abbey, Whithorn Priory, St Andrews Cathedral, Hexham Abbey, Beverley Minster, Down Cathedral, St Winefride's Well, Walsingham (Anglican), Slipper Chapel (Catholic), Ely Cathedral, St Davids Cathedral, St Albans Cathedral, Westminster Abbey, Winchester Cathedral, Glastonbury Abbey, Aylesford Priory |
 | **Development Slots** | 5 | Glasgow Cathedral, Bardsey Island (Ynys Enlli), Bury St Edmunds Abbey, Worcester Cathedral, Chichester Cathedral |
 
 ## Repository Structure
@@ -47,46 +49,36 @@ All JavaScript modules attach to the `window.Peregrinatio` namespace and load wi
 
 ```text
 .
-├── index.html             # Application shell, semantic views & global HUD
-├── LICENSE                # MIT License (Hilda Xiao)
-├── README.md              # Project overview, shrine roster & deployment guide
+├── index.html              # Application shell, Index (26) drawer & script imports
+├── LICENSE                 # MIT License (Hilda Xiao)
+├── README.md               # Project overview, shrine roster & deployment guide
 ├── css/
-│   └── style.css          # Lindisfarne Gospels palette, 4-state liturgical theming & responsive layout
+│   └── style.css           # Lindisfarne Gospels palette, 4-state liturgical theming & layout
 └── js/
-    ├── app.js             # Hash router, 4-state Horologium clock, dock controls & folio renderer
+    ├── app.js              # Hash router (auto-dispatches P.SCENES), Horologium & folio renderer
     ├── data/
-    │   └── shrines.js     # 20 active shrines, 5 development slots, patron saint icons & Durham saints
+    │   └── shrines.js      # 21 active shrines, 5 development slots & patron saint icons
     ├── modules/
-    │   ├── audio.js       # Web Audio Dorian sacred chant (4 rotating hymns) & canonical church bells
-    │   └── map.js         # Illuminated SVG cartography & damped pan/zoom engine
+    │   ├── audio.js        # Web Audio Dorian sacred chant (4 rotating hymns) & church bells
+    │   ├── map.js          # Illuminated SVG cartography & damped pan/zoom engine
+    │   └── scene-host.js   # Shared full-viewport 3D host (Monk Mode, saints, sky, textures, roofs)
     └── scenes/
-        └── durham.js      # Full-viewport 1:1 m Three.js Durham Cathedral, cloisters & Walk as Monk mode
+        ├── durham.js       # Durham Cathedral (custom 1:1 m scene)
+        ├── york.js         # York Minster
+        ├── kingscollege.js # King's College Chapel, Cambridge
+        ├── canterbury.js   # Canterbury Cathedral
+        └── lindisfarne.js  # Lindisfarne Priory (Holy Island)
 ```
 
 ## Running Locally & Deploying
 
-No build tools or package installation are required.
-
-### Local Preview
-
 ```bash
-git clone [https://github.com/saturnvoyage/pilgrim.git](https://github.com/saturnvoyage/pilgrim.git)
+git clone https://github.com/saturnvoyage/pilgrim.git
 cd pilgrim
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000` in your browser.
-
-### GitHub Pages Deployment
-
-1. Upload or push the repository files and folders (`index.html`, `css/`, `js/`, `LICENSE`, `README.md`) to the root of the `main` branch.
-2. In your repository, go to **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, select `main` and `/ (root)`, and click **Save**.
-
-## Adding Future Shrines
-
-- **Activate a planned development slot:** Open `js/data/shrines.js`, change `status: 'planned'` to `status: 'active'`, and add `icon`, `history`, and `quote` fields.
-- **Add a new 3D cathedral:** Create `js/scenes/<shrine>.js`, load it with `defer` in `index.html`, set `has3D: true` on its entry in `js/data/shrines.js`, and add its route inside `handleRoute()` in `js/app.js`.
+Open `http://localhost:8000` in your browser. On GitHub, push changes to `main` and GitHub Pages (`Settings → Pages`, `main` / `/ (root)`) will rebuild automatically within 1–2 minutes.
 
 ## External Dependencies
 

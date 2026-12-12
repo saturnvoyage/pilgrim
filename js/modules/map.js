@@ -215,13 +215,19 @@
     /* 25 Shrines (20 Active Saint Medallions + 5 Planned Development Slots) */
     const shrineG = el('g', { id: 'shrine-layer' }, worldGroup);
     P.DATA.SHRINES.forEach(function (shrine) {
+      const href = shrineHref(shrine);
+      const link = el('a', {
+        class: 'shrine-link',
+        href: href,
+        'aria-label': shrine.name + ' — ' + shrine.dedication
+      }, shrineG);
+      link.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', href);
+
       const g = el('g', {
         class: 'shrine-node',
         transform: 'translate(' + shrine.x + ',' + shrine.y + ')',
-        tabindex: '0',
-        role: 'button',
-        'aria-label': shrine.name + ' — ' + shrine.dedication
-      }, shrineG);
+        'data-shrine-id': shrine.id
+      }, link);
 
       /* Inner counter-scaled group keeps medallions crisp at all zoom levels */
       const inner = el('g', { class: 'shrine-inner' }, g);
@@ -252,18 +258,21 @@
         iconHolder.innerHTML = P.DATA.SAINT_ICONS[shrine.icon] || P.DATA.SAINT_ICONS.celticCross;
       }
 
-      g.setAttribute('data-shrine-id', shrine.id);
-      g.addEventListener('click', function (ev) {
+      link.addEventListener('click', function (ev) {
+        /* Allow modifier clicks (Ctrl/Cmd/Shift) to open the link directly */
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1) return;
+        ev.preventDefault();
         if (dragMoved || suppressNextClick) return;
         ev.stopPropagation();
         showShrineCard(shrine);
       });
-      g.addEventListener('dblclick', function (ev) {
+      link.addEventListener('dblclick', function (ev) {
+        ev.preventDefault();
         ev.stopPropagation();
         navigateToShrine(shrine);
       });
-      g.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') {
+      link.addEventListener('keydown', function (ev) {
+        if (ev.key === ' ') {
           ev.preventDefault();
           showShrineCard(shrine);
         }

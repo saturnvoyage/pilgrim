@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DATA: 20 Active Christian Shrines + 5 Planned Development Slots,
+   DATA: 21 Active Christian Shrines (5 Interactive 3D) + 5 Planned Development Slots,
    Patron Saint Icons, Medieval Cities, Pilgrimage Roads & Durham Saints
    ========================================================================== */
 (function (global) {
@@ -26,10 +26,11 @@
     mitreRain: '<path d="M-5,4 L0,-6 L5,4 Z" fill="#2c4c6b" stroke="#e0b44c" stroke-width="1.2"/><circle cx="-4" cy="7" r="1" fill="#2c4c6b"/><circle cx="0" cy="7.5" r="1" fill="#2c4c6b"/><circle cx="4" cy="7" r="1" fill="#2c4c6b"/>',
     chalice: '<path d="M-5,-6 L5,-6 C5,0 2,2 0,2 C-2,2 -5,0 -5,-6 Z M0,2 L0,6 M-4,6 L4,6" fill="#e0b44c" stroke="#692842" stroke-width="1.2"/>',
     scapular: '<rect x="-4.5" y="-5.5" width="9" height="11" rx="1" fill="#6d4f37" stroke="#e0b44c" stroke-width="1.2"/><path d="M0,-3 L0,3 M-2.5,0 L2.5,0" stroke="#e0b44c" stroke-width="1.2"/>',
+    tudorRose: '<circle cx="0" cy="0" r="5.8" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><circle cx="0" cy="0" r="3.2" fill="#f7f1e1" stroke="#e0b44c" stroke-width="0.9"/><circle cx="0" cy="0" r="1.3" fill="#e0b44c"/>',
     becket: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><line x1="-6" y1="6" x2="6" y2="-2" stroke="#241c15" stroke-width="1.6" stroke-linecap="round"/>'
   };
 
-  /* 20 Active Shrines + 5 Planned Development Slots */
+  /* 21 Active Shrines (5 Interactive 3D) + 5 Planned Development Slots */
   const SHRINES = [
     {
       id: 'iona',
@@ -86,6 +87,7 @@
       founded: 'AD 635',
       icon: 'celticCross',
       status: 'active',
+      has3D: true,
       x: 622, y: 498,
       summary: 'Founded from Iona by St Aidan at King Oswald’s invitation; birthplace of the Lindisfarne Gospels and St Cuthbert’s first resting place.',
       history: 'Cut off twice daily by the North Sea tides, Lindisfarne was the spiritual dynamo of Anglo-Saxon Northumbria. Here Eadfrith illuminated the Lindisfarne Gospels in honour of God and St Cuthbert around AD 700, uniting Celtic knotwork, Anglo-Saxon metalwork motifs, and Mediterranean script.',
@@ -147,6 +149,7 @@
       founded: 'AD 627 (Gothic Minster begun c. 1220)',
       icon: 'pallium',
       status: 'active',
+      has3D: true,
       x: 678, y: 684,
       summary: 'Seat of the Northern Province, enshrining twelfth-century Archbishop St William FitzHerbert amidst Europe’s greatest expanse of medieval stained glass.',
       history: 'Where King Edwin of Northumbria was baptised by St Paulinus in AD 627, the present Gothic Minster rose over two and a half centuries. Its Great East Window and St William Window recount salvation history and the miracles of York’s patron archbishop.',
@@ -226,6 +229,22 @@
       summary: '“The Ship of the Fens”, crowned by its matchless fourteenth-century timber Octagon Lantern above the monastery founded by St Etheldreda.',
       history: 'Queen Æthelthryth founded a double monastery on the Isle of Ely in AD 673. Her incorrupt shrine drew centuries of pilgrims across the marshland causeways, funding one of medieval England’s boldest feats of engineering.',
       quote: 'Rising above the flat Fens like a vessel of stone sailing toward heaven.'
+    },
+    {
+      id: 'kingscollege',
+      name: "King's College Chapel",
+      region: 'Cambridge, Cambridgeshire, England',
+      coords: '52.2048° N, 0.1165° E',
+      tradition: 'Anglican (Choral Foundation)',
+      dedication: 'Our Lady & St Nicholas (Founded by King Henry VI)',
+      founded: 'AD 1446 (Completed 1515)',
+      icon: 'tudorRose',
+      status: 'active',
+      has3D: true,
+      x: 758, y: 922,
+      summary: 'Masterwork of English Perpendicular Gothic crowned by the world’s largest fan vault, 26 Renaissance Flemish stained-glass windows, and Rubens’s Adoration of the Magi.',
+      history: 'Founded by King Henry VI in 1446 and brought to completion under Henry VII and Henry VIII, the twelve-bay chapel rises above the River Cam as a radiant vessel of light and daily choral worship.',
+      quote: 'Tax not the royal Saint with vain expense, with ill-matched aims the Architect who planned. — William Wordsworth'
     },
     {
       id: 'stdavids',
@@ -327,6 +346,7 @@
       founded: 'AD 597 (St Augustine)',
       icon: 'becket',
       status: 'active',
+      has3D: true,
       x: 846, y: 1036,
       summary: 'Mother church of English Christianity founded by St Augustine in AD 597 and Europe’s foremost medieval pilgrimage goal after Thomas Becket’s martyrdom in 1170.',
       history: 'Immortalised by Geoffrey Chaucer’s pilgrims, the Trinity Chapel shrine of St Thomas Becket was destroyed in 1538; today a single burning candle marks the place where pilgrims knelt for nearly four centuries.',

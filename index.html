@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css" onerror="this.onerror=null;this.href='style.css';" />
 </head>
 <body>
   <!-- =====================================================================
@@ -137,20 +137,70 @@
         <p id="map-card-location" class="map-card-location"></p>
         <p id="map-card-summary" class="map-card-summary"></p>
         <div class="map-card-actions">
-          <a id="map-card-link" href="#map" class="map-card-cta">Open Folio →</a>
+          <a id="map-card-link" href="#shrine/durham" class="map-card-cta">Enter 3D Sanctuary →</a>
         </div>
       </div>
 
-      <!-- Compact Lower-Left Zoom & Legend Pill -->
-      <div class="map-tools" aria-label="Map Zoom Controls">
+      <!-- Collapsible Shrine Index Drawer (Real HTML links to all 26 shrine pages) -->
+      <nav id="shrine-index-drawer" class="shrine-index-drawer hidden" aria-label="Directory of Shrine Pages">
+        <div class="index-drawer-head">
+          <span class="index-drawer-title">Index of Shrines</span>
+          <button type="button" id="shrine-index-close" class="card-close" aria-label="Close shrine index">×</button>
+        </div>
+        <div class="index-group">
+          <div class="index-group-label">3D Sanctuaries (5)</div>
+          <ul class="index-link-list">
+            <li><a href="#shrine/lindisfarne" class="index-link">Holy Island of Lindisfarne</a></li>
+            <li><a href="#shrine/durham" class="index-link">Durham Cathedral</a></li>
+            <li><a href="#shrine/york" class="index-link">York Minster</a></li>
+            <li><a href="#shrine/kingscollege" class="index-link">King's College Chapel</a></li>
+            <li><a href="#shrine/canterbury" class="index-link">Canterbury Cathedral</a></li>
+          </ul>
+        </div>
+        <div class="index-group">
+          <div class="index-group-label">Manuscript Folios (16)</div>
+          <ul class="index-link-list">
+            <li><a href="#shrine/iona" class="index-link">Iona Abbey</a></li>
+            <li><a href="#shrine/standrews" class="index-link">St Andrews Cathedral</a></li>
+            <li><a href="#shrine/whithorn" class="index-link">Whithorn Priory</a></li>
+            <li><a href="#shrine/hexham" class="index-link">Hexham Abbey</a></li>
+            <li><a href="#shrine/downpatrick" class="index-link">Down Cathedral</a></li>
+            <li><a href="#shrine/beverley" class="index-link">Beverley Minster</a></li>
+            <li><a href="#shrine/holywell" class="index-link">St Winefride's Well</a></li>
+            <li><a href="#shrine/walsingham-anglican" class="index-link">Shrine of Our Lady of Walsingham</a></li>
+            <li><a href="#shrine/slipper-chapel" class="index-link">Slipper Chapel (Catholic National Shrine)</a></li>
+            <li><a href="#shrine/ely" class="index-link">Ely Cathedral</a></li>
+            <li><a href="#shrine/stdavids" class="index-link">St Davids Cathedral</a></li>
+            <li><a href="#shrine/stalbans" class="index-link">St Albans Cathedral</a></li>
+            <li><a href="#shrine/westminster" class="index-link">Westminster Abbey</a></li>
+            <li><a href="#shrine/winchester" class="index-link">Winchester Cathedral</a></li>
+            <li><a href="#shrine/glastonbury" class="index-link">Glastonbury Abbey</a></li>
+            <li><a href="#shrine/aylesford" class="index-link">Aylesford Priory (The Friars)</a></li>
+          </ul>
+        </div>
+        <div class="index-group">
+          <div class="index-group-label">In Preparation (5)</div>
+          <ul class="index-link-list">
+            <li><a href="#shrine/glasgow" class="index-link">Glasgow Cathedral</a></li>
+            <li><a href="#shrine/bardsey" class="index-link">Bardsey Island (Ynys Enlli)</a></li>
+            <li><a href="#shrine/burystedmunds" class="index-link">Bury St Edmunds Abbey</a></li>
+            <li><a href="#shrine/worcester" class="index-link">Worcester Cathedral</a></li>
+            <li><a href="#shrine/chichester" class="index-link">Chichester Cathedral</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Compact Lower-Left Zoom, Index & Legend Pill -->
+      <div class="map-tools" aria-label="Map Zoom and Index Controls">
         <div class="zoom-pill">
           <button type="button" id="btn-zoom-in" title="Zoom In (+)">+</button>
           <button type="button" id="btn-zoom-out" title="Zoom Out (−)">−</button>
           <button type="button" id="btn-zoom-reset" title="Reset View (0)">Reset</button>
+          <button type="button" id="btn-shrine-index" aria-expanded="false" aria-controls="shrine-index-drawer" title="Open directory of all 26 shrine pages">Index (26)</button>
         </div>
         <div class="map-legend">
-          <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary</span>
-          <span class="leg-item"><i class="leg-dot leg-active"></i>Active Shrine (20)</span>
+          <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary (5)</span>
+          <span class="leg-item"><i class="leg-dot leg-active"></i>Active Folio (16)</span>
           <span class="leg-item"><i class="leg-dot leg-planned"></i>In Preparation (5)</span>
         </div>
       </div>
@@ -305,7 +355,67 @@
   <script defer src="js/data/shrines.js"></script>
   <script defer src="js/modules/audio.js"></script>
   <script defer src="js/modules/map.js"></script>
+  <script defer src="js/modules/scene-host.js"></script>
   <script defer src="js/scenes/durham.js"></script>
+  <script defer src="js/scenes/york.js"></script>
+  <script defer src="js/scenes/kingscollege.js"></script>
+  <script defer src="js/scenes/canterbury.js"></script>
+  <script defer src="js/scenes/lindisfarne.js"></script>
   <script defer src="js/app.js"></script>
+  <script>
+    /* Fallback loader: if scripts were uploaded flat to the repo root instead of js/ subfolders */
+    window.addEventListener('load', function () {
+      var P = (window.Peregrinatio = window.Peregrinatio || {});
+      var queue = [];
+      if (!P.DATA) queue.push('shrines.js');
+      if (!P.AUDIO) queue.push('audio.js');
+      if (!P.MAP) queue.push('map.js');
+      if (!P.SCENE_HOST) queue.push('scene-host.js');
+      if (!P.DURHAM) queue.push('durham.js');
+      if (!P.SCENES || !P.SCENES.york) queue.push('york.js');
+      if (!P.SCENES || !P.SCENES.kingscollege) queue.push('kingscollege.js');
+      if (!P.SCENES || !P.SCENES.canterbury) queue.push('canterbury.js');
+      if (!P.SCENES || !P.SCENES.lindisfarne) queue.push('lindisfarne.js');
+      if (!P.APP) queue.push('app.js');
+      if (!queue.length) return;
+      (function loadNext(i) {
+        if (i >= queue.length) return;
+        var s = document.createElement('script');
+        s.src = queue[i];
+        s.onload = s.onerror = function () { loadNext(i + 1); };
+        document.body.appendChild(s);
+      })(0);
+    });
+  </script>
+  <script defer src="js/modules/audio.js"></script>
+  <script defer src="js/modules/map.js"></script>
+  <script defer src="js/modules/scene-host.js"></script>
+  <script defer src="js/scenes/durham.js"></script>
+  <script defer src="js/scenes/york.js"></script>
+  <script defer src="js/scenes/lindisfarne.js"></script>
+  <script defer src="js/app.js"></script>
+  <script>
+    /* Fallback loader: if scripts were uploaded flat to the repo root instead of js/ subfolders */
+    window.addEventListener('load', function () {
+      var P = (window.Peregrinatio = window.Peregrinatio || {});
+      var queue = [];
+      if (!P.DATA) queue.push('shrines.js');
+      if (!P.AUDIO) queue.push('audio.js');
+      if (!P.MAP) queue.push('map.js');
+      if (!P.SCENE_HOST) queue.push('scene-host.js');
+      if (!P.DURHAM) queue.push('durham.js');
+      if (!P.SCENES || !P.SCENES.york) queue.push('york.js');
+      if (!P.SCENES || !P.SCENES.lindisfarne) queue.push('lindisfarne.js');
+      if (!P.APP) queue.push('app.js');
+      if (!queue.length) return;
+      (function loadNext(i) {
+        if (i >= queue.length) return;
+        var s = document.createElement('script');
+        s.src = queue[i];
+        s.onload = s.onerror = function () { loadNext(i + 1); };
+        document.body.appendChild(s);
+      })(0);
+    });
+  </script>
 </body>
 </html>

@@ -1025,7 +1025,8 @@
     animate(0);
   }
 
-  P.DURHAM = {
+  P.SCENES = P.SCENES || {};
+  P.DURHAM = P.SCENES.durham = {
     enter: function (phase) {
       currentPhase = phase || currentPhase;
       initOnce();

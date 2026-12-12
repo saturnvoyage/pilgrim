@@ -50,7 +50,11 @@
       btn.classList.toggle('active', autoCycle ? val === 'auto' : val === phase);
     });
 
-    if (P.DURHAM) P.DURHAM.setPhase(phase);
+    if (P.SCENES) {
+      Object.values(P.SCENES).forEach(function (sceneCtrl) {
+        if (sceneCtrl && typeof sceneCtrl.setPhase === 'function') sceneCtrl.setPhase(phase);
+      });
+    }
     updateHorologiumDial();
   }
 
@@ -188,17 +192,21 @@
     viewDurham.classList.remove('active');
     viewFolio.classList.remove('active');
 
-    if (hash === 'shrine/durham' || hash === 'durham') {
-      if (P.MAP) P.MAP.setActive(false);
-      viewDurham.classList.add('active');
-      if (P.DURHAM) P.DURHAM.enter(currentPhase);
-      return;
+    if (P.SCENES) {
+      Object.values(P.SCENES).forEach(function (sceneCtrl) {
+        if (sceneCtrl && typeof sceneCtrl.leave === 'function') sceneCtrl.leave();
+      });
     }
-
-    if (P.DURHAM) P.DURHAM.leave();
 
     const shrineId = hash.indexOf('shrine/') === 0 ? hash.slice('shrine/'.length) : hash;
     if (shrineId && shrineId !== 'map') {
+      if (P.SCENES && P.SCENES[shrineId]) {
+        if (P.MAP) P.MAP.setActive(false);
+        const dedicatedView = document.getElementById('view-' + shrineId);
+        if (dedicatedView) dedicatedView.classList.add('active');
+        P.SCENES[shrineId].enter(currentPhase);
+        return;
+      }
       const shrine = P.DATA.getShrineById(shrineId);
       if (shrine) {
         if (P.MAP) P.MAP.setActive(false);
@@ -225,16 +233,47 @@
   P.APP = { navigate: navigate };
 
   /* ------------------------------------------------------------------------
-     Bootstrap
+     Shrine Index Drawer (Links to all 25 shrine pages on the main page)
      ------------------------------------------------------------------------ */
-  document.addEventListener('DOMContentLoaded', function () {
-    /* Dynamic MIT License copyright year synced to world time */
+  function bindShrineIndex() {
+    const toggleBtn = document.getElementById('btn-shrine-index');
+    const drawer = document.getElementById('shrine-index-drawer');
+    const closeBtn = document.getElementById('shrine-index-close');
+    if (!toggleBtn || !drawer) return;
+
+    function setOpen(open) {
+      drawer.classList.toggle('hidden', !open);
+      toggleBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      setOpen(drawer.classList.contains('hidden'));
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { setOpen(false); });
+    }
+
+    drawer.querySelectorAll('a.index-link').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        setOpen(false);
+        navigate(a.getAttribute('href'));
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Bootstrap (safe whether loaded before or after DOMContentLoaded)
+     ------------------------------------------------------------------------ */
+  function boot() {
     const year = String(new Date().getFullYear());
     document.querySelectorAll('.dynamic-year').forEach(function (el) {
       el.textContent = year;
     });
 
     bindGlobalControls();
+    bindShrineIndex();
     applyPhase('day', 12.0);
     startHorologiumTimer();
 
@@ -242,5 +281,11 @@
 
     global.addEventListener('hashchange', handleRoute);
     handleRoute();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })(window);
