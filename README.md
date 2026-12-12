@@ -4,6 +4,11 @@
 
 **Live Site:** `https://saturnvoyage.github.io/pilgrim/`
 
+## Credits & License
+
+Created and maintained by **Hilda Xiao**.  
+Released under the [MIT License](./LICENSE).
+
 ---
 
 ## Overview
@@ -81,7 +86,3 @@ The current prototype ships as a single self-contained `index.html` organized in
 - [Three.js (r128)](https://threejs.org/) — 3D WebGL rendering for cathedral scenes (loaded via CDN).
 - [Google Fonts](https://fonts.google.com/) — `Uncial Antiqua`, `Cinzel Decorative`, `Cinzel`, and `EB Garamond`.
 
-## Credits & License
-
-Created and maintained by **Hilda Xiao**.  
-Released under the [MIT License](./LICENSE).
