@@ -8,6 +8,7 @@
 
 Created and maintained by **Hilda Xiao**.  
 Released under the [MIT License](./LICENSE).
+Last updated: 12 Dec 2026
 
 ---
 
