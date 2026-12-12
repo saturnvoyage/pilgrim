@@ -203,10 +203,11 @@ Peregrinatio.SCENE_HOST.register('salisbury', {
 
     /* 5. LARGEST CLOISTER IN BRITAIN (55m x 55m) & OCTAGONAL CHAPTER HOUSE (Magna Carta!) */
     const clX = -32, clZ = 48, ch = 27.5;
-    addBox(body, 55, 5.2, 4.4, clX, 2.6, clZ - ch + 2.2, matChilmark);
-    addBox(body, 55, 5.2, 4.4, clX, 2.6, clZ + ch - 2.2, matChilmark);
-    addBox(body, 4.4, 5.2, 55, clX - ch + 2.2, 2.6, clZ, matChilmark);
-    addBox(body, 4.4, 5.2, 55, clX + ch - 2.2, 2.6, clZ, matChilmark);
+    const salCloister = arch.createCloisterWalk({
+      size: 55, walkWidth: 4.4, height: 5.2, bays: 11, archStyle: 'pointed',
+      matStone: matChilmark, matTrim: matTrim, matRoof: mat.lead, matGrass: mat.grass
+    });
+    salCloister.position.set(clX, 0, clZ); body.add(salCloister);
     const treeMat = new THREE.MeshStandardMaterial({ color: 0x2c4829, roughness: 0.94 });
     [[-6, -6], [6, 6]].forEach(function (tc) {
       const tr = new THREE.Group(); tr.position.set(clX + tc[0], 0, clZ + tc[1]);

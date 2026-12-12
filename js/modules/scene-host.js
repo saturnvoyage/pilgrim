@@ -2035,12 +2035,26 @@
      (Adds ridge cresting, eaves fascia/parapet trim, stone gable coping rakes & lean-to flashing) */
   function sealRoofsAndGablesGlobally(rootGroup, trimMat, ridgeMat) {
     if (!rootGroup) return;
+    rootGroup.updateMatrixWorld(true);
     const roofMeshes = [];
+    const customGablePos = [];
+    const tmpW = new THREE.Vector3();
     rootGroup.traverse(function (obj) {
+      if (obj.userData && obj.userData._customGable && obj.isGroup) {
+        obj.getWorldPosition(tmpW);
+        customGablePos.push(tmpW.clone());
+      }
       if (obj.isMesh && obj.userData && obj.userData._roofMeta && !obj.userData._roofSealed) {
         roofMeshes.push(obj);
       }
     });
+    function hasCustomGableNear(worldPt) {
+      for (let i = 0; i < customGablePos.length; i++) {
+        if (Math.hypot(customGablePos[i].x - worldPt.x, customGablePos[i].z - worldPt.z) < 4.5 &&
+            Math.abs(customGablePos[i].y - worldPt.y) < 3.5) return true;
+      }
+      return false;
+    }
     roofMeshes.forEach(function (rm) {
       rm.userData._roofSealed = true;
       const meta = rm.userData._roofMeta;
@@ -2061,11 +2075,13 @@
           rm.add(eave);
         });
 
-        /* 3. Flush stone gable coping rakes sealing both triangular roof ends (unless scene built custom gable walls) */
+        /* 3. Flush stone gable coping rakes sealing roof ends that do NOT already have a custom ARCH_KIT gable wall */
         if (!rm.userData._noAutoGable) {
           const slopeLen = Math.hypot(hw, rH) + 0.25;
           const slopeAng = Math.atan2(rH, hw);
           [-hl, hl].forEach(function (ex) {
+            const endWorld = new THREE.Vector3(ex, 0, 0).applyMatrix4(rm.matrixWorld);
+            if (hasCustomGableNear(endWorld)) return;
             [-1, 1].forEach(function (side) {
               const cop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, slopeLen), trimMat);
               cop.position.set(ex, rH * 0.5 + 0.08, side * hw * 0.5);
@@ -2266,17 +2282,38 @@
     const rw = Math.max(2, Math.floor(global.innerWidth * dpr));
     const rh = Math.max(2, Math.floor(global.innerHeight * dpr));
 
-    const rt = new THREE.WebGLRenderTarget(rw, rh, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-      type: hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
-      stencilBuffer: false
-    });
-    rt.texture.encoding = THREE.LinearEncoding;
-    rt.depthBuffer = true;
-    rt.depthTexture = new THREE.DepthTexture();
-    rt.depthTexture.type = isW2 ? THREE.UnsignedIntType : THREE.UnsignedShortType;
+    function makeTarget(texType) {
+      const target = new THREE.WebGLRenderTarget(rw, rh, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: texType,
+        stencilBuffer: false
+      });
+      target.texture.encoding = THREE.LinearEncoding;
+      target.depthBuffer = true;
+      target.depthTexture = new THREE.DepthTexture();
+      target.depthTexture.type = isW2 ? THREE.UnsignedIntType : THREE.UnsignedShortType;
+      return target;
+    }
+
+    let rt = makeTarget(hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType);
+    /* Verify GPU framebuffer completeness immediately so Safari/Metal/older GPUs never show a black canvas */
+    const gl = renderer.getContext();
+    renderer.setRenderTarget(rt);
+    let fbStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    renderer.setRenderTarget(null);
+    if (fbStatus !== gl.FRAMEBUFFER_COMPLETE && hasHalfFloat) {
+      rt.dispose();
+      rt = makeTarget(THREE.UnsignedByteType);
+      renderer.setRenderTarget(rt);
+      fbStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      renderer.setRenderTarget(null);
+    }
+    if (fbStatus !== gl.FRAMEBUFFER_COMPLETE) {
+      rt.dispose();
+      return null;
+    }
 
     const postMat = new THREE.ShaderMaterial({
       depthTest: false,
@@ -3617,6 +3654,7 @@
         }
       }
 
+      try {
       spec.build({
         scene: scene, body: body, roof: roofGroup, mat: mat,
         arch: P.ARCH_KIT,
@@ -3627,6 +3665,9 @@
         makeChequeredFloorTexture: makeChequeredFloorTexture, makeRubensTexture: makeRubensTexture,
         makeGospelsFolioTexture: makeGospelsFolioTexture
       });
+      } catch (buildErr) {
+        console.error('[Peregrinatio] Scene build error for ' + id + ':', buildErr);
+      }
       Object.keys(shellGroups).forEach(function (name) { body.add(shellGroups[name].group); });
       /* Global Architectural Refinement: Seal All Roofs/Gables & Add 3D Recessed Window Reveals */
       sealRoofsAndGablesGlobally(body, mat.trim, mat.lead);

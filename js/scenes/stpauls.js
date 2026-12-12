@@ -135,7 +135,7 @@ Peregrinatio.SCENE_HOST.register('stpauls', {
     /* 2. ARTICULATED TWIN 67m BAROQUE WESTERN TOWERS & TWO-TIER CORINTHIAN WEST PORTICO */
     [-19.5, 19.5].forEach(function (tz) {
       const tShaft = arch.createArticulatedTower({
-        width: 11.5, baseY: 0, height: 42.0, stages: 3, taper: 0.02,
+        width: 11.5, baseY: 0, height: 42.0, stages: 3, taper: 0.02, archStyle: 'classical',
         parapetHeight: 1.4, cornerSpires: false,
         matStone: matPortland, matTrim: matTrim
       });

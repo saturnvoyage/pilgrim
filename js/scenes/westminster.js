@@ -176,15 +176,8 @@ Peregrinatio.SCENE_HOST.register('westminster', {
       addBox(body, 18.2, 31.5, 1.8, 0, 15.75, side * 31, matStone);
       addBox(body, 1.4, 31.5, 22, -9.1, 15.75, side * 20, matStone);
       addBox(body, 1.4, 31.5, 22,  9.1, 15.75, side * 20, matStone);
-      // 3D Stone-Spoked Rose Window (r = 4.6m) on both Transept fronts!
-      const rRing = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 10, 24), matTrim);
-      rRing.position.set(0, 21.8, side * 31.6); body.add(rRing);
-      const rDisc = new THREE.Mesh(new THREE.CircleGeometry(4.4, 24), matRose);
-      rDisc.position.set(0, 21.8, side * 31.4); if (side < 0) rDisc.rotation.y = Math.PI; body.add(rDisc);
-      for (let sp = 0; sp < 6; sp++) {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.24, 0.36), matTrim);
-        spoke.position.set(0, 21.8, side * 31.55); spoke.rotation.z = (sp * Math.PI) / 6; body.add(spoke);
-      }
+      const tRose = arch.createRoseWindow({ radius: 4.6, spokes: 12, matTrim: matTrim, matGlass: matRose });
+      tRose.position.set(0, 21.8, side * 31.5); if (side < 0) tRose.rotation.y = Math.PI; body.add(tRose);
       // Sealed Stone Transept Gable Wall + Apex Finial
       const tg = arch.createGableEndWall({ width: 18.4, ridgeHeight: 6.4, thickness: 1.6, matStone: matStone, matTrim: matTrim });
       tg.rotation.y = Math.PI / 2; tg.position.set(0, 31.5, side * 31); body.add(tg);
@@ -294,10 +287,11 @@ Peregrinatio.SCENE_HOST.register('westminster', {
 
     /* 9. SOUTH GREAT CLOISTER (34m x 34m) & OCTAGONAL CHAPTER HOUSE */
     const clX = -22, clZ = 34, ch = 17;
-    addBox(body, 34, 5.0, 3.8, clX, 2.5, clZ - ch + 1.9, matStone);
-    addBox(body, 34, 5.0, 3.8, clX, 2.5, clZ + ch - 1.9, matStone);
-    addBox(body, 3.8, 5.0, 34, clX - ch + 1.9, 2.5, clZ, matStone);
-    addBox(body, 3.8, 5.0, 34, clX + ch - 1.9, 2.5, clZ, matStone);
+    const wesCloister = arch.createCloisterWalk({
+      size: 34, walkWidth: 3.8, height: 5.0, bays: 7, archStyle: 'pointed',
+      matStone: matStone, matTrim: matTrim, matRoof: mat.lead, matGrass: mat.grass
+    });
+    wesCloister.position.set(clX, 0, clZ); body.add(wesCloister);
     addBox(body, 10, 12, 34, clX - ch - 5, 6, clZ, matTrim); // Abbot's Lodging
     const chOct = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.8, 16, 8), matStone);
     chOct.position.set(20, 8, 42); body.add(chOct);

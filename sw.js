@@ -1,5 +1,5 @@
-/* Lightweight Offline Cache (Stale-While-Revalidate for Core Shell & Visited 3D Shrines) */
-const CACHE_NAME = 'pilgrim-atlas-v3';
+/* Network-First Offline Cache (Always Fetches Fresh GitHub Pages Builds Online; Falls Back to Cache Offline) */
+const CACHE_NAME = 'pilgrim-atlas-v4';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -34,15 +34,14 @@ self.addEventListener('fetch', function (ev) {
   const url = new URL(ev.request.url);
   if (url.origin !== self.location.origin) return;
   ev.respondWith(
-    caches.match(ev.request).then(function (cached) {
-      const fetched = fetch(ev.request).then(function (resp) {
-        if (resp && resp.status === 200) {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then(function (c) { c.put(ev.request, clone); });
-        }
-        return resp;
-      }).catch(function () { return cached; });
-      return cached || fetched;
+    fetch(ev.request).then(function (resp) {
+      if (resp && resp.status === 200) {
+        const clone = resp.clone();
+        caches.open(CACHE_NAME).then(function (c) { c.put(ev.request, clone); });
+      }
+      return resp;
+    }).catch(function () {
+      return caches.match(ev.request);
     })
   );
 });

@@ -84,17 +84,16 @@
     }
   }
 
-  function loadSceneScript(shrineId) {
-    if (P.SCENES && P.SCENES[shrineId]) return Promise.resolve(P.SCENES[shrineId]);
-    if (loadingPromises[shrineId]) return loadingPromises[shrineId];
-    const fileName = SCENE_FILE_OVERRIDES[shrineId] || (shrineId + '.js');
-
-    loadingPromises[shrineId] = new Promise(function (resolve) {
+  let archKitPromise = null;
+  function ensureArchKit() {
+    if (P.ARCH_KIT) return Promise.resolve(P.ARCH_KIT);
+    if (archKitPromise) return archKitPromise;
+    archKitPromise = new Promise(function (resolve) {
       function trySrc(src, fallback) {
         const s = document.createElement('script');
         s.src = src;
         s.onload = function () {
-          if (P.SCENES && P.SCENES[shrineId]) resolve(P.SCENES[shrineId]);
+          if (P.ARCH_KIT) resolve(P.ARCH_KIT);
           else if (fallback) trySrc(fallback, null);
           else resolve(null);
         };
@@ -104,9 +103,36 @@
         };
         document.body.appendChild(s);
       }
-      trySrc('js/scenes/' + fileName, fileName);
+      trySrc('js/modules/arch-kit.js', 'arch-kit.js');
     });
-    return loadingPromises[shrineId];
+    return archKitPromise;
+  }
+
+  function loadSceneScript(shrineId) {
+    return ensureArchKit().then(function () {
+      if (P.SCENES && P.SCENES[shrineId]) return P.SCENES[shrineId];
+      if (loadingPromises[shrineId]) return loadingPromises[shrineId];
+      const fileName = SCENE_FILE_OVERRIDES[shrineId] || (shrineId + '.js');
+
+      loadingPromises[shrineId] = new Promise(function (resolve) {
+        function trySrc(src, fallback) {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = function () {
+            if (P.SCENES && P.SCENES[shrineId]) resolve(P.SCENES[shrineId]);
+            else if (fallback) trySrc(fallback, null);
+            else resolve(null);
+          };
+          s.onerror = function () {
+            if (fallback) trySrc(fallback, null);
+            else resolve(null);
+          };
+          document.body.appendChild(s);
+        }
+        trySrc('js/scenes/' + fileName, fileName);
+      });
+      return loadingPromises[shrineId];
+    });
   }
 
   /* ------------------------------------------------------------------------

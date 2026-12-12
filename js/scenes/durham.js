@@ -188,20 +188,12 @@ Peregrinatio.SCENE_HOST.register('durham', {
       eGab.rotation.y = Math.PI / 2; eGab.position.set(54.5, 24, z); body.add(eGab);
     });
     [-12, -6, 6, 12].forEach(function (z) { addBox(body, 2.2, 13, 1.8, 60, 10, z, matGlassWarm); });
-    const roseRing = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.45, 12, 24), matDarkStone);
-    roseRing.rotation.y = Math.PI / 2; roseRing.position.set(60.3, 16.2, 0); body.add(roseRing);
-    const roseDisc = new THREE.Mesh(new THREE.CircleGeometry(4.3, 24), matRoseGlass);
-    roseDisc.rotation.y = Math.PI / 2; roseDisc.position.set(60.15, 16.2, 0); body.add(roseDisc);
-    const roseDiscIn = new THREE.Mesh(new THREE.CircleGeometry(4.3, 24), matRoseGlass);
-    roseDiscIn.rotation.y = -Math.PI / 2; roseDiscIn.position.set(59.05, 16.2, 0); body.add(roseDiscIn);
-    for (let i = 0; i < 6; i++) {
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8.6, 0.25), matDarkStone);
-      spoke.position.set(60.3, 16.2, 0); spoke.rotation.x = (i * Math.PI) / 6; body.add(spoke);
-    }
+    const eastRose = arch.createRoseWindow({ radius: 4.5, spokes: 12, matTrim: matDarkStone, matGlass: matRoseGlass });
+    eastRose.rotation.y = Math.PI / 2; eastRose.position.set(60.4, 16.2, 0); body.add(eastRose);
 
     /* 4. ARTICULATED 66m TWO-STAGE CENTRAL LANTERN TOWER (Louvred Belfries & Corner Buttresses) */
     const cTower = arch.createArticulatedTower({
-      width: 14.4, baseY: 22, height: 42.5, stages: 2, taper: 0.16,
+      width: 14.4, baseY: 22, height: 42.5, stages: 2, taper: 0.16, archStyle: 'round',
       parapetHeight: 2.2, cornerSpires: false,
       matStone: matStone, matTrim: matDarkStone, matGold: mat.gold
     });
@@ -210,7 +202,7 @@ Peregrinatio.SCENE_HOST.register('durham', {
     /* 5. ARTICULATED 44m TWIN WESTERN TOWERS + 1801 OCTAGONAL CORNER SPIRELETS */
     [-9.2, 9.2].forEach(function (tz) {
       const wTower = arch.createArticulatedTower({
-        width: 9.2, baseY: 0, height: 41.5, stages: 3, taper: 0.02,
+        width: 9.2, baseY: 0, height: 41.5, stages: 3, taper: 0.02, archStyle: 'round',
         parapetHeight: 2.0, cornerSpires: true, cornerSpireHeight: 5.2,
         matStone: matStone, matTrim: matDarkStone, matGold: mat.gold
       });
@@ -269,16 +261,11 @@ Peregrinatio.SCENE_HOST.register('durham', {
 
     /* 9. SOUTH CLOISTER GARTH (45m x 45m) & MONASTIC RANGES */
     const cx = -28, cz = 37, half = 22.5;
-    const garthLawn = new THREE.Mesh(new THREE.PlaneGeometry(35, 35), mat.grass);
-    garthLawn.rotation.x = -Math.PI / 2; garthLawn.position.set(cx, 0.35, cz); body.add(garthLawn);
-    addBox(body, 45, 4.6, 4.2, cx, 2.3, cz - half + 2.1, matStone);
-    addBox(body, 45, 4.6, 4.2, cx, 2.3, cz + half - 2.1, matStone);
-    addBox(body, 4.2, 4.6, 45, cx - half + 2.1, 2.3, cz, matStone);
-    addBox(body, 4.2, 4.6, 45, cx + half - 2.1, 2.3, cz, matStone);
-    addBox(body, 46, 0.7, 4.6, cx, 4.8, cz - half + 2.1, mat.lead);
-    addBox(body, 46, 0.7, 4.6, cx, 4.8, cz + half - 2.1, mat.lead);
-    addBox(body, 4.6, 0.7, 46, cx - half + 2.1, 4.8, cz, mat.lead);
-    addBox(body, 4.6, 0.7, 46, cx + half - 2.1, 4.8, cz, mat.lead);
+    const cloister = arch.createCloisterWalk({
+      size: 45, walkWidth: 4.2, height: 4.6, bays: 9, archStyle: 'pointed',
+      matStone: matStone, matTrim: matDarkStone, matRoof: mat.lead, matGrass: mat.grass
+    });
+    cloister.position.set(cx, 0, cz); body.add(cloister);
     const lavBase = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 1.4, 8), matDarkStone); lavBase.position.set(cx, 0.7, cz);
     const lavWater = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.2, 8), mat.water); lavWater.position.set(cx, 1.38, cz);
     body.add(lavBase, lavWater);
