@@ -4,6 +4,10 @@
 
 **Live Site:** `https://saturnvoyage.github.io/pilgrim/`
 
+## Credits & License
+
+Created and maintained by **Hilda Xiao**. Released under the [MIT License](./LICENSE). Last Updated: 12 Dec 2026
+
 ## Highlights
 
 - **Illuminated Map:** Custom Insular-style vector map with damped pan/zoom, **39 interactive 3D sanctuaries** highlighted in gold, and an **Index (40)** directory.
@@ -20,6 +24,3 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000`. Built with vanilla HTML/CSS/JS and Three.js `r128` (no build step required).
 
-## Credits & License
-
-Created and maintained by **Hilda Xiao**. Released under the [MIT License](./LICENSE).
