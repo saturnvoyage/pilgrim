@@ -202,11 +202,12 @@
       el('path', { d: d, class: 'map-river' }, rivG);
     });
 
-    /* Medieval Pilgrimage Roads */
+    /* Medieval Pilgrimage Roads & Active Interactive Pilgrimage Route Layer */
     const roadG = el('g', {}, worldGroup);
     ROADS.forEach(function (d) {
       el('path', { d: d, class: 'map-road' }, roadG);
     });
+    el('g', { id: 'active-route-layer' }, worldGroup);
 
     /* Insular Knotted Sea Ornament & Medieval Cog Ships */
     const decorG = el('g', { opacity: '0.68' }, worldGroup);
@@ -234,6 +235,7 @@
       const href = shrineHref(shrine);
       const link = el('a', {
         class: shrine.has3D ? 'shrine-link is-3d' : 'shrine-link',
+        'data-shrine-id': shrine.id,
         href: href,
         'aria-label': shrine.name + (shrine.has3D ? ' (Interactive 3D Sanctuary)' : ' (In Development)') + ' — ' + shrine.dedication
       }, shrineG);
@@ -617,6 +619,45 @@
     animFrame = global.requestAnimationFrame(tick);
   }
 
+  function clearRouteHighlight() {
+    const layer = document.getElementById('active-route-layer');
+    if (layer) layer.innerHTML = '';
+    document.querySelectorAll('.shrine-link.on-route').forEach(function (n) {
+      n.classList.remove('on-route');
+    });
+  }
+
+  function highlightRoute(route) {
+    clearRouteHighlight();
+    if (!route || !route.stops || !route.stops.length) return;
+    const layer = document.getElementById('active-route-layer');
+    if (!layer) return;
+    const pts = route.stops.map(function (id) { return P.DATA.getShrineById(id); }).filter(Boolean);
+    if (pts.length < 2) return;
+    let d = 'M ' + pts[0].x + ',' + pts[0].y;
+    for (let i = 1; i < pts.length; i++) {
+      const mx = (pts[i - 1].x + pts[i].x) * 0.5;
+      const my = (pts[i - 1].y + pts[i].y) * 0.5 - 12;
+      d += ' Q ' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + pts[i].x + ',' + pts[i].y;
+    }
+    el('path', { d: d, class: 'active-route-glow' }, layer);
+    el('path', { d: d, class: 'active-route-line' }, layer);
+    pts.forEach(function (s, idx) {
+      const link = document.querySelector('.shrine-link[data-shrine-id="' + s.id + '"]');
+      if (link) link.classList.add('on-route');
+      el('circle', { cx: s.x, cy: s.y, r: 22, class: 'active-route-stop-ring' }, layer);
+      const num = el('text', { x: s.x + 15, y: s.y - 12, class: 'active-route-step-num' }, layer);
+      num.textContent = String(idx + 1);
+    });
+  }
+
+  function syncPassportMarkers(visitedSet) {
+    document.querySelectorAll('.shrine-link[data-shrine-id]').forEach(function (link) {
+      const sid = link.getAttribute('data-shrine-id');
+      link.classList.toggle('is-stamped', !!(visitedSet && visitedSet.has(sid)));
+    });
+  }
+
   P.MAP = {
     init: function () {
       buildSVG();
@@ -630,6 +671,9 @@
     setActive: function (flag) {
       isActive = !!flag;
       if (!isActive) hideShrineCard();
-    }
+    },
+    highlightRoute: highlightRoute,
+    clearRoute: clearRouteHighlight,
+    syncPassport: syncPassportMarkers
   };
 })(window);

@@ -394,6 +394,130 @@
     notify();
   }
 
+  /* ------------------------------------------------------------------------
+     Archetype-Aware Ambient Soundscape (Coastal Surf, Rural Wind, Stone Close)
+     & Grounded Monk Stone Footsteps (Zero External Audio Files)
+     ------------------------------------------------------------------------ */
+  let ambienceEnabled = true;
+  let currentEnv = 'map';
+  let ambSource = null;
+  let ambFilter = null;
+  let ambLfo = null;
+  let ambLfoGain = null;
+  let ambGain = null;
+  let gullTimer = null;
+  let stepToggle = 0;
+
+  function stopAmbienceNodes() {
+    if (gullTimer) { global.clearTimeout(gullTimer); gullTimer = null; }
+    [ambSource, ambLfo].forEach(function (n) {
+      if (n) { try { n.stop(); } catch (e) {} }
+    });
+    ambSource = ambFilter = ambLfo = ambLfoGain = ambGain = null;
+  }
+
+  function scheduleDistantGull() {
+    if (!ctx || !ambienceEnabled || !isPlaying || currentEnv !== 'coastal') return;
+    gullTimer = global.setTimeout(function () {
+      if (!ctx || !isPlaying || !ambienceEnabled || currentEnv !== 'coastal') return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1420 + Math.random() * 240, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.55);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.018, now + 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+      osc.connect(g);
+      g.connect(convolver || masterGain);
+      osc.start(now);
+      osc.stop(now + 0.65);
+      scheduleDistantGull();
+    }, 5500 + Math.random() * 8500);
+  }
+
+  function syncAmbience() {
+    if (!ctx || !isPlaying || !ambienceEnabled || currentEnv === 'map') {
+      stopAmbienceNodes();
+      return;
+    }
+    stopAmbienceNodes();
+    const len = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.015) * 0.5;
+    }
+    ambSource = ctx.createBufferSource();
+    ambSource.buffer = buf;
+    ambSource.loop = true;
+
+    ambFilter = ctx.createBiquadFilter();
+    ambLfo = ctx.createOscillator();
+    ambLfoGain = ctx.createGain();
+    ambGain = ctx.createGain();
+
+    if (currentEnv === 'coastal') {
+      ambFilter.type = 'lowpass';
+      ambFilter.frequency.value = 540;
+      ambLfo.frequency.value = 0.13; // Slow rhythmic North Sea wave wash
+      ambLfoGain.gain.value = 280;
+      ambGain.gain.value = 0.14;
+    } else if (currentEnv === 'urban') {
+      ambFilter.type = 'lowpass';
+      ambFilter.frequency.value = 260;
+      ambLfo.frequency.value = 0.08;
+      ambLfoGain.gain.value = 45;
+      ambGain.gain.value = 0.06;
+    } else {
+      /* rural / close gentle breeze through meadow trees */
+      ambFilter.type = 'bandpass';
+      ambFilter.frequency.value = 440;
+      ambFilter.Q.value = 0.7;
+      ambLfo.frequency.value = 0.19;
+      ambLfoGain.gain.value = 160;
+      ambGain.gain.value = 0.085;
+    }
+
+    ambLfo.connect(ambLfoGain);
+    ambLfoGain.connect(ambFilter.frequency);
+    ambSource.connect(ambFilter);
+    ambFilter.connect(ambGain);
+    ambGain.connect(masterGain);
+    ambSource.start();
+    ambLfo.start();
+    if (currentEnv === 'coastal') scheduleDistantGull();
+  }
+
+  function playStoneFootstep() {
+    if (!ctx || !masterGain || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.075), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.016));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = (stepToggle++ % 2 === 0) ? 310 : 275;
+    flt.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.085, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(convolver || masterGain);
+    src.start(now);
+  }
+
   P.AUDIO = {
     toggle: function () {
       ensureContext();
@@ -403,15 +527,30 @@
       if (isPlaying) {
         startDrone(CHANTS[chantIndex].drone);
         scheduleNextNote();
+        syncAmbience();
       } else {
         global.clearTimeout(stepTimer);
         stopDrone();
+        stopAmbienceNodes();
       }
       notify();
       return isPlaying;
     },
     nextChant: function () { selectChant(chantIndex + 1); },
     prevChant: function () { selectChant(chantIndex - 1); },
+    setEnvironment: function (env) {
+      currentEnv = env || 'map';
+      if (isPlaying) syncAmbience();
+    },
+    toggleAmbience: function () {
+      ambienceEnabled = !ambienceEnabled;
+      syncAmbience();
+      return ambienceEnabled;
+    },
+    isAmbienceEnabled: function () { return ambienceEnabled; },
+    playFootstep: function () {
+      if (isPlaying || (ctx && ctx.state === 'running')) playStoneFootstep();
+    },
     setPhase: function (phase) {
       currentPhase = phase || 'day';
       if (warmthFilter && ctx) {

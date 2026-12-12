@@ -1703,3 +1703,322 @@ html[data-phase="night"] .shrine-candle-halo.dev-halo {
     padding: 3px 8px;
   }
 }
+
+/* Subtle seasonal accent border polish inside Office dock */
+html[data-season="spring"] .dock-btn[data-set-season="spring"].active { border-color: #7ca86e; }
+html[data-season="autumn"] .dock-btn[data-set-season="autumn"].active { border-color: #c87538; }
+html[data-season="winter"] .dock-btn[data-set-season="winter"].active { border-color: #8ab4d6; }
+
+/* ==========================================================================
+   PILGRIMAGE WAYS, PASSPORT, INDEX FILTERS, 3D BRASS HOTSPOTS & LOADING TOAST
+   ========================================================================== */
+.scene-loading-toast {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  padding: 8px 20px;
+  border: 1.5px solid var(--gold);
+  border-radius: 8px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  font-family: var(--font-caps);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 10px 26px var(--shadow-soft);
+}
+
+.passport-summary {
+  font-family: var(--font-caps);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--minium);
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border: 1px dashed var(--gold);
+  border-radius: 5px;
+  background: rgba(184, 139, 46, 0.1);
+}
+
+.index-search {
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.35);
+  color: inherit;
+  font-size: 15px;
+}
+
+html[data-phase="night"] .index-search,
+html[data-phase="dusk"] .index-search {
+  background: rgba(12, 16, 26, 0.55);
+  border-color: var(--gold);
+}
+
+.index-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.filter-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(184, 139, 46, 0.08);
+  color: inherit;
+  font-family: var(--font-caps);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.filter-chip.active,
+.filter-chip:hover {
+  border-color: var(--gold-bright);
+  background: rgba(184, 139, 46, 0.28);
+  font-weight: 600;
+}
+
+.index-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.index-seal-tag {
+  color: var(--minium);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.index-empty-msg {
+  padding: 10px 4px;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* Interactive Pilgrimage Ways Drawer & SVG Map Trail */
+.routes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.route-card {
+  padding: 10px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(184, 139, 46, 0.07);
+}
+
+.route-card.active {
+  border-color: var(--gold-bright);
+  background: rgba(184, 139, 46, 0.2);
+}
+
+.route-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-caps);
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.route-stops-badge {
+  font-size: 11px;
+  color: var(--minium);
+}
+
+.route-card-sub {
+  margin: 2px 0 4px;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.route-card-chain {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.38;
+}
+
+.route-card-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.route-begin-link {
+  text-decoration: none;
+  display: inline-block;
+}
+
+.active-route-glow {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.active-route-line {
+  fill: none;
+  stroke: var(--minium);
+  stroke-width: 2.8;
+  stroke-dasharray: 8 6;
+  stroke-linecap: round;
+  pointer-events: none;
+  animation: pilgrimRouteFlow 1.6s linear infinite;
+}
+
+@keyframes pilgrimRouteFlow {
+  from { stroke-dashoffset: 28; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.active-route-stop-ring {
+  fill: none;
+  stroke: var(--minium);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.active-route-step-num {
+  font-family: var(--font-caps);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--minium);
+  stroke: var(--vellum);
+  stroke-width: 2.5;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+.shrine-link.is-stamped .shrine-3d-outer-ring {
+  stroke: var(--minium);
+  stroke-width: 2.2;
+}
+
+/* Next-Stop Pilgrimage Link inside 3D Mini-Scroll */
+.mini-next-stop {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: rgba(184, 139, 46, 0.18);
+  color: var(--ink);
+  font-family: var(--font-caps);
+  font-size: 12px;
+  text-decoration: none;
+  letter-spacing: 0.03em;
+}
+
+html[data-phase="dusk"] .mini-next-stop {
+  color: #f3e6cc;
+}
+
+.mini-next-stop:hover {
+  border-color: var(--gold-bright);
+  background: rgba(184, 139, 46, 0.34);
+}
+
+/* Toggleable 3D Brass Architectural Hotspots */
+.hotspot-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+}
+
+.hotspot-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 4px;
+  border: 1.5px solid var(--gold-bright);
+  border-radius: 16px;
+  background: rgba(24, 18, 12, 0.84);
+  color: #f7ebd0;
+  font-family: var(--font-caps);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+  white-space: nowrap;
+}
+
+.hotspot-pin:hover {
+  background: rgba(139, 38, 53, 0.92);
+  border-color: #ffe294;
+}
+
+.hotspot-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  color: #20170f;
+  font-weight: 700;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotspot-popover {
+  position: fixed;
+  top: 164px;
+  left: 16px;
+  z-index: 42;
+  width: min(310px, calc(100vw - 32px));
+  padding: 14px 16px 12px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  box-shadow: 0 12px 30px var(--shadow-soft);
+  pointer-events: auto;
+}
+
+html[data-phase="dusk"] .hotspot-popover {
+  color: #f0e4cd;
+}
+
+.hotspot-tag {
+  font-family: var(--font-caps);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.hotspot-title {
+  margin: 2px 0 6px;
+  font-family: var(--font-caps);
+  font-size: 17px;
+  padding-right: 20px;
+}
+
+.hotspot-note {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+html[data-phase="dusk"] .hotspot-note {
+  color: #d6c5a7;
+}

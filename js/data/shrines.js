@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DATA: 39 Interactive 3D Sanctuaries + 1 Shrine In Development,
+   DATA: 40 Interactive 3D Sanctuaries (Complete Atlas),
    Patron Saint Icons, Medieval Cities, Pilgrimage Roads & Durham Saints
    ========================================================================== */
 (function (global) {
@@ -51,7 +51,7 @@
     becket: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><line x1="-6" y1="6" x2="6" y2="-2" stroke="#241c15" stroke-width="1.6" stroke-linecap="round"/>'
   };
 
-  /* 39 Interactive 3D Sanctuaries + 1 Shrine In Development */
+  /* 40 Interactive 3D Sanctuaries (Complete Atlas) */
   const SHRINES = [
     {
       id: 'stmachar',
@@ -590,7 +590,8 @@
       dedication: 'Our Lady of Mount Carmel & St Simon Stock',
       founded: 'AD 1242 (Restored 1949)',
       icon: 'scapular',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 794, y: 1030,
       summary: 'First Carmelite priory founded in Europe after the order’s arrival from the Holy Land, intimately linked with St Simon Stock.',
       history: 'Returned to the Carmelite friars in 1949 after four centuries of private ownership, Aylesford’s medieval courtyards and open-air pilgrimage shrine stand beside the River Medway along the road to Canterbury.',
@@ -750,11 +751,39 @@
     }
   };
 
+  const PILGRIMAGE_ROUTES = [
+    {
+      id: 'pilgrims-way',
+      name: "The Pilgrims' Way",
+      subtitle: 'Winchester to Canterbury via Aylesford',
+      stops: ['winchester', 'chichester', 'aylesford', 'canterbury']
+    },
+    {
+      id: 'northern-saints',
+      name: 'Way of the Northern Saints',
+      subtitle: 'Lindisfarne through Durham & York',
+      stops: ['lindisfarne', 'hexham', 'newcastle', 'durham', 'ripon', 'york', 'whitby', 'beverley']
+    },
+    {
+      id: 'celtic-sea',
+      name: 'Celtic Sea-Saints Trail',
+      subtitle: 'Iona, Ulster & Western Wales',
+      stops: ['iona', 'glasgow', 'downpatrick', 'bardsey', 'holywell', 'stdavids']
+    },
+    {
+      id: 'royal-abbeys',
+      name: 'Great Abbeys & Royal Shrines',
+      subtitle: 'Cornwall through London to Walsingham',
+      stops: ['truro', 'exeter', 'glastonbury', 'wells', 'salisbury', 'oxford', 'stalbans', 'westminster', 'stpauls', 'ely', 'kingscollege', 'walsingham-anglican']
+    }
+  ];
+
   P.DATA = {
     SAINT_ICONS,
     SHRINES,
     MEDIEVAL_CITIES,
     DURHAM_SAINTS,
+    PILGRIMAGE_ROUTES,
     getShrineById: function (id) {
       return SHRINES.find(function (s) { return s.id === id; }) || null;
     }

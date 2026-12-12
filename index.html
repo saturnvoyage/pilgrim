@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="css/style.css" onerror="this.onerror=null;this.href='style.css';" />
 </head>
 <body>
+  <!-- Quiet Loading Toast for On-Demand Lazy 3D Sanctuary Scripts -->
+  <div id="scene-loading-toast" class="scene-loading-toast hidden" role="status" aria-live="polite">Entering Sanctuary…</div>
+
   <!-- =====================================================================
        GLOBAL CHROME: Compact Horologium (Top-Right) & Collapsed Side Dock
        ===================================================================== -->
@@ -31,12 +34,10 @@
         <circle cx="55" cy="55" r="52" class="horo-outer-ring" />
         <circle cx="55" cy="55" r="47" class="horo-face" />
         <circle cx="55" cy="55" r="35" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 2" opacity="0.55" />
-        <!-- Roman Numerals -->
         <text x="55" y="18" text-anchor="middle" class="horo-num">XII</text>
         <text x="93" y="58" text-anchor="middle" class="horo-num">XVIII</text>
         <text x="55" y="99" text-anchor="middle" class="horo-num">XXIV</text>
         <text x="17" y="58" text-anchor="middle" class="horo-num">VI</text>
-        <!-- Sun & Moon orbital emblems -->
         <g id="horo-sun" transform="translate(55, 25)">
           <circle r="4.5" fill="#d9a12b" />
           <circle r="6.8" fill="none" stroke="#d9a12b" stroke-width="0.9" stroke-dasharray="1.5 1.8" />
@@ -44,7 +45,6 @@
         <g id="horo-moon" transform="translate(55, 85)">
           <path d="M-2.5,-4 A4.6,4.6 0 1,0 -2.5,4 A3.5,3.5 0 1,1 -2.5,-4 Z" fill="#e8e2c5" />
         </g>
-        <!-- Rotating Hand -->
         <g id="horo-hand-group" transform="rotate(0 55 55)">
           <line x1="55" y1="62" x2="55" y2="23" class="horo-hand" />
           <polygon points="55,19 52.5,25 57.5,25" class="horo-hand-tip" />
@@ -82,11 +82,28 @@
       <div class="dock-divider"></div>
 
       <div class="dock-section">
-        <div class="dock-heading">Sacred Chant &amp; Bells</div>
+        <div class="dock-heading">Seasons &amp; Time-Lapse</div>
+        <p id="dock-season-label" class="dock-antiphon">Aestas · Summer</p>
+        <div class="phase-grid" role="group" aria-label="Seasonal Time-Lapse">
+          <button type="button" class="dock-btn" data-set-season="timelapse">Time-Lapse: Off</button>
+          <button type="button" class="dock-btn" data-set-season="spring">Spring</button>
+          <button type="button" class="dock-btn active" data-set-season="summer">Summer</button>
+          <button type="button" class="dock-btn" data-set-season="autumn">Autumn</button>
+          <button type="button" class="dock-btn" data-set-season="winter">Winter</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-section">
+        <div class="dock-heading">Sacred Chant &amp; Ambience</div>
         <div class="audio-row">
           <button type="button" id="btn-chant-toggle" class="dock-btn dock-btn-primary">Chant: Off</button>
           <button type="button" id="btn-chant-prev" class="dock-btn" title="Previous Chant">↺</button>
           <button type="button" id="btn-chant-next" class="dock-btn" title="Next Chant">↻</button>
+        </div>
+        <div class="audio-row">
+          <button type="button" id="btn-ambience-toggle" class="dock-btn dock-btn-primary active" title="Toggle coastal waves, meadow wind & stone footsteps">Ambience: On</button>
         </div>
         <div id="chant-title" class="chant-title">O Lux Beata Trinitas</div>
         <div id="chant-mode" class="chant-mode">Mode I · Dorian · Vespers Hymn (1/8)</div>
@@ -104,10 +121,8 @@
        ===================================================================== -->
   <section id="view-map" class="view view-map active" aria-label="Illuminated Map of Christian Shrines in Britain">
     <div class="map-frame">
-      <!-- Lindisfarne braided border frame overlay -->
       <div class="insular-border" aria-hidden="true"></div>
 
-      <!-- Compact Illuminated Cartouche (Top-Center, Overflow-Verified) -->
       <header class="map-cartouche" aria-label="Map Title">
         <div class="cartouche-inner">
           <div class="cartouche-christogram" aria-hidden="true">Α · ☧ · Ω</div>
@@ -119,14 +134,10 @@
         </div>
       </header>
 
-      <!-- Interactive Pan & Zoom SVG Viewport -->
       <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Pannable and zoomable map of Great Britain and Northern Ireland">
-        <svg id="britain-map" class="britain-map" viewBox="0 0 1100 1320" preserveAspectRatio="xMidYMid meet">
-          <!-- Populated cleanly by js/modules/map.js -->
-        </svg>
+        <svg id="britain-map" class="britain-map" viewBox="0 0 1100 1320" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
 
-      <!-- Hover / Tap Shrine Card (Non-blocking, properly wrapped) -->
       <div id="map-card" class="map-card hidden" role="dialog" aria-live="polite">
         <button type="button" id="map-card-close" class="card-close" aria-label="Close shrine card">×</button>
         <div class="map-card-header">
@@ -144,79 +155,52 @@
         </div>
       </div>
 
-      <!-- Collapsible Shrine Index Drawer (Real HTML links to all 40 shrine pages) -->
+      <!-- Searchable, Filterable Shrine Index & Pilgrim's Passport Drawer -->
       <nav id="shrine-index-drawer" class="shrine-index-drawer hidden" aria-label="Directory of Shrine Pages">
         <div class="index-drawer-head">
-          <span class="index-drawer-title">Index of Shrines</span>
+          <span class="index-drawer-title">Index &amp; Passport</span>
           <button type="button" id="shrine-index-close" class="card-close" aria-label="Close shrine index">×</button>
         </div>
-        <div class="index-group">
-          <div class="index-group-label">3D Sanctuaries (39)</div>
-          <ul class="index-link-list">
-            <li><a href="#shrine/stmachar" class="index-link index-link-3d"><span>St Machar's Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/iona" class="index-link index-link-3d"><span>Iona Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/stgiles" class="index-link index-link-3d"><span>St Giles' Cathedral, Edinburgh</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/standrews" class="index-link index-link-3d"><span>St Andrews Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/lindisfarne" class="index-link index-link-3d"><span>Holy Island of Lindisfarne</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/newcastle" class="index-link index-link-3d"><span>Newcastle Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/hexham" class="index-link index-link-3d"><span>Hexham Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/durham" class="index-link index-link-3d"><span>Durham Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/carlisle" class="index-link index-link-3d"><span>Carlisle Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/downpatrick" class="index-link index-link-3d"><span>Down Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/whitby" class="index-link index-link-3d"><span>Whitby Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/ripon" class="index-link index-link-3d"><span>Ripon Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/york" class="index-link index-link-3d"><span>York Minster</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/beverley" class="index-link index-link-3d"><span>Beverley Minster</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/lincoln" class="index-link index-link-3d"><span>Lincoln Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/holywell" class="index-link index-link-3d"><span>St Winefride's Well</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/shrewsbury" class="index-link index-link-3d"><span>Shrewsbury Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/walsingham-anglican" class="index-link index-link-3d"><span>Shrine of Our Lady of Walsingham</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/peterborough" class="index-link index-link-3d"><span>Peterborough Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/ely" class="index-link index-link-3d"><span>Ely Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/kingscollege" class="index-link index-link-3d"><span>King's College Chapel</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/stdavids" class="index-link index-link-3d"><span>St Davids Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/gloucester" class="index-link index-link-3d"><span>Gloucester Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/oxford" class="index-link index-link-3d"><span>Christ Church Cathedral, Oxford</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/stalbans" class="index-link index-link-3d"><span>St Albans Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/westminster" class="index-link index-link-3d"><span>Westminster Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/stpauls" class="index-link index-link-3d"><span>St Paul's Cathedral, London</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/salisbury" class="index-link index-link-3d"><span>Salisbury Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/winchester" class="index-link index-link-3d"><span>Winchester Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/wells" class="index-link index-link-3d"><span>Wells Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/glastonbury" class="index-link index-link-3d"><span>Glastonbury Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/exeter" class="index-link index-link-3d"><span>Exeter Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/truro" class="index-link index-link-3d"><span>Truro Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/canterbury" class="index-link index-link-3d"><span>Canterbury Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/glasgow" class="index-link index-link-3d"><span>Glasgow Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/bardsey" class="index-link index-link-3d"><span>Bardsey Island (Ynys Enlli)</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/burystedmunds" class="index-link index-link-3d"><span>Bury St Edmunds Abbey</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/worcester" class="index-link index-link-3d"><span>Worcester Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-            <li><a href="#shrine/chichester" class="index-link index-link-3d"><span>Chichester Cathedral</span><span class="index-3d-tag">3D</span></a></li>
-          </ul>
+        <div id="passport-count" class="passport-summary">Passport: 0 / 40 Stamped</div>
+        <input type="search" id="index-search" class="index-search" placeholder="Search 40 shrines or saints…" aria-label="Search shrines" />
+        <div class="index-filter-row" role="group" aria-label="Filter Shrines">
+          <button type="button" class="filter-chip active" data-index-filter="all">All</button>
+          <button type="button" class="filter-chip" data-index-filter="england">England</button>
+          <button type="button" class="filter-chip" data-index-filter="scotland">Scotland</button>
+          <button type="button" class="filter-chip" data-index-filter="wales">Wales</button>
+          <button type="button" class="filter-chip" data-index-filter="northern ireland">N. Ireland</button>
+          <button type="button" class="filter-chip" data-index-filter="ruins">Ruins</button>
+          <button type="button" class="filter-chip" data-index-filter="stamped">✦ Stamped</button>
         </div>
         <div class="index-group">
-          <div class="index-group-label">In Development (1)</div>
-          <ul class="index-link-list">
-            <li><a href="#shrine/aylesford" class="index-link index-link-dev"><span>Aylesford Priory (The Friars)</span><span class="index-dev-tag">Dev</span></a></li>
-          </ul>
+          <div id="index-match-label" class="index-group-label">3D Sanctuaries (40 / 40)</div>
+          <ul id="index-dynamic-list" class="index-link-list"></ul>
         </div>
       </nav>
 
-      <!-- Compact Lower-Left Zoom, Index & Legend Pill -->
-      <div class="map-tools" aria-label="Map Zoom and Index Controls">
+      <!-- Collapsible Interactive Pilgrimage Ways Drawer -->
+      <aside id="routes-drawer" class="shrine-index-drawer hidden" aria-label="Historic Pilgrimage Ways">
+        <div class="index-drawer-head">
+          <span class="index-drawer-title">Pilgrimage Ways</span>
+          <button type="button" id="routes-drawer-close" class="card-close" aria-label="Close pilgrimage ways">×</button>
+        </div>
+        <div id="routes-list" class="routes-list"></div>
+      </aside>
+
+      <!-- Lower-Left Zoom, Routes, Index & Legend Controls -->
+      <div class="map-tools" aria-label="Map Zoom, Routes and Index Controls">
         <div class="zoom-pill">
           <button type="button" id="btn-zoom-in" title="Zoom In (+)">+</button>
           <button type="button" id="btn-zoom-out" title="Zoom Out (−)">−</button>
           <button type="button" id="btn-zoom-reset" title="Reset View (0)">Reset</button>
-          <button type="button" id="btn-shrine-index" aria-expanded="false" aria-controls="shrine-index-drawer" title="Open directory of all 40 shrine pages">Index (40)</button>
+          <button type="button" id="btn-routes" aria-expanded="false" aria-controls="routes-drawer" title="Trace historic pilgrimage trails">Routes (4)</button>
+          <button type="button" id="btn-shrine-index" aria-expanded="false" aria-controls="shrine-index-drawer" title="Open searchable directory &amp; Pilgrim's Passport">Index (40)</button>
         </div>
         <div class="map-legend">
-          <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary (39)</span>
-          <span class="leg-item"><i class="leg-dot leg-planned"></i>In Development (1)</span>
+          <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary (40)</span>
         </div>
       </div>
 
-      <!-- Quiet Bottom-Right Dynamic MIT Credits -->
       <footer class="map-credits">
         <span>Soli Deo Gloria · © <span class="dynamic-year">2026</span> Hilda Xiao · MIT License</span>
       </footer>
@@ -224,120 +208,7 @@
   </section>
 
   <!-- =====================================================================
-       VIEW 2: FULL-VIEWPORT 3D DURHAM CATHEDRAL (Mounted Outside Scroll)
-       ===================================================================== -->
-  <section id="view-durham" class="view view-durham" aria-label="3D Durham Cathedral Sanctuary">
-    <div id="durham-canvas-host" class="durham-canvas-host"></div>
-
-    <!-- Top-Left Walnut-Roller Mini-Scroll -->
-    <div class="durham-hud-layer">
-      <header class="mini-scroll">
-        <div class="mini-roller" aria-hidden="true"></div>
-        <div class="mini-parchment">
-          <a href="#map" class="mini-back">← Return to Map</a>
-          <h1 class="mini-title">Durham Cathedral</h1>
-          <p class="mini-dedication">Christ, Blessed Mary the Virgin &amp; St Cuthbert</p>
-        </div>
-        <div class="mini-roller" aria-hidden="true"></div>
-      </header>
-
-      <!-- Vertically Stacked St Cuthbert & St Bede Portrait Medallions -->
-      <div class="saint-stack" aria-label="Patron Saints of Durham">
-        <button type="button" class="saint-medallion" data-saint="cuthbert" title="St Cuthbert of Lindisfarne &amp; Durham">
-          <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
-            <circle cx="32" cy="32" r="29" class="medallion-bg" />
-            <circle cx="32" cy="32" r="25" fill="none" stroke="#c99c3c" stroke-width="1.4" stroke-dasharray="2 2.5" />
-            <!-- Golden Nimbus -->
-            <circle cx="32" cy="24" r="11" fill="#d9aa3e" opacity="0.35" stroke="#c99c3c" stroke-width="1.2" />
-            <!-- Bishop Mitre & Robe -->
-            <path d="M25,18 L32,8 L39,18 Z" fill="#8b2635" stroke="#c99c3c" stroke-width="1.2" />
-            <circle cx="32" cy="24" r="6" fill="#ecd5b0" stroke="#3c2a1e" stroke-width="1" />
-            <path d="M20,49 C20,37 25,33 32,33 C39,33 44,37 44,49 Z" fill="#2d3a4b" stroke="#c99c3c" stroke-width="1.1" />
-            <!-- Pectoral Cross of St Cuthbert -->
-            <path d="M32,36 L34,40 L32,44 L30,40 Z M28,40 L32,38 L36,40 L32,42 Z" fill="#e6b84c" />
-          </svg>
-          <span>St Cuthbert</span>
-        </button>
-
-        <button type="button" class="saint-medallion" data-saint="bede" title="The Venerable Bede">
-          <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
-            <circle cx="32" cy="32" r="29" class="medallion-bg" />
-            <circle cx="32" cy="32" r="25" fill="none" stroke="#c99c3c" stroke-width="1.4" stroke-dasharray="2 2.5" />
-            <!-- Golden Nimbus -->
-            <circle cx="32" cy="24" r="11" fill="#d9aa3e" opacity="0.35" stroke="#c99c3c" stroke-width="1.2" />
-            <!-- Tonsured Benedictine Scholar -->
-            <circle cx="32" cy="24" r="6.2" fill="#ecd5b0" stroke="#3c2a1e" stroke-width="1" />
-            <path d="M26,22 A6.5,5 0 0,1 38,22" fill="none" stroke="#4b3a2e" stroke-width="2" />
-            <path d="M19,49 C19,36 25,33 32,33 C39,33 45,36 45,49 Z" fill="#23201e" stroke="#c99c3c" stroke-width="1" />
-            <!-- Open Gospel Book & Quill -->
-            <rect x="25" y="38" width="14" height="9" rx="1" fill="#f3e6c8" stroke="#8b2635" stroke-width="1" />
-            <line x1="32" y1="38" x2="32" y2="47" stroke="#8b2635" stroke-width="0.9" />
-            <path d="M40,35 L47,26" stroke="#e8dcc0" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
-          <span>St Bede</span>
-        </button>
-      </div>
-
-      <!-- Saint Biography & Quote Popover -->
-      <div id="saint-popover" class="saint-popover hidden" role="dialog" aria-live="polite">
-        <button type="button" id="saint-popover-close" class="card-close" aria-label="Close saint panel">×</button>
-        <div id="saint-pop-era" class="saint-pop-era"></div>
-        <h2 id="saint-pop-name" class="saint-pop-name"></h2>
-        <p id="saint-pop-bio" class="saint-pop-bio"></p>
-        <blockquote id="saint-pop-quote" class="saint-pop-quote"></blockquote>
-        <div class="saint-pop-footer">
-          <span id="saint-pop-source" class="saint-pop-source"></span>
-          <button type="button" id="saint-pop-next" class="dock-btn">Next Quote ↻</button>
-        </div>
-      </div>
-
-      <!-- Monk Mode On-Screen D-Pad (Visible only in Walk as Monk mode) -->
-      <div id="monk-dpad" class="monk-dpad hidden" aria-label="Monk Walking Controls">
-        <div class="monk-hint">WASD / Arrows to Walk · Drag to Look · Esc / M to Orbit</div>
-        <div class="dpad-grid">
-          <button type="button" data-move="forward" aria-label="Walk Forward">▲</button>
-          <div class="dpad-mid">
-            <button type="button" data-move="left" aria-label="Step Left">◀</button>
-            <button type="button" data-move="back" aria-label="Walk Backward">▼</button>
-            <button type="button" data-move="right" aria-label="Step Right">▶</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Collapsible Bottom Control Bar (Closed by Default) -->
-      <div id="durham-bottom-bar" class="durham-bottom-bar collapsed">
-        <button type="button" id="durham-bar-toggle" class="durham-bar-toggle" aria-expanded="false" title="Hide or show cathedral controls">
-          <span id="durham-bar-toggle-label">Show Controls ▴</span>
-        </button>
-        <div id="durham-bar-body" class="durham-bar-body">
-          <div class="viewpoint-group" role="group" aria-label="Camera Viewpoints">
-            <button type="button" class="vp-btn" data-vp="aerial">Full Aerial</button>
-            <button type="button" class="vp-btn active" data-vp="west">West Front</button>
-            <button type="button" class="vp-btn" data-vp="cloister">Cloisters</button>
-            <button type="button" class="vp-btn" data-vp="nave">Nave &amp; Vaults</button>
-            <button type="button" class="vp-btn" data-vp="feretory">St Cuthbert</button>
-            <button type="button" class="vp-btn" data-vp="galilee">Galilee &amp; Bede</button>
-          </div>
-          <div class="mode-group">
-            <button type="button" id="btn-roof-cut" class="vp-btn">Roof Cutaway</button>
-            <button type="button" id="btn-durham-ghost" class="vp-btn">Ghost Walls</button>
-            <button type="button" id="btn-monk-mode" class="vp-btn vp-btn-accent">Walk as Monk (M)</button>
-          </div>
-          <div class="controls-legend">
-            Left-drag: 360° Orbit · Right-drag / Shift+Drag: Free Pan · Scroll: Zoom · WASD: Glide
-          </div>
-        </div>
-      </div>
-
-      <!-- Quiet Bottom-Right Dynamic MIT Credits -->
-      <footer class="scene-credits">
-        <span>Soli Deo Gloria · © <span class="dynamic-year">2026</span> Hilda Xiao · MIT License</span>
-      </footer>
-    </div>
-  </section>
-
-  <!-- =====================================================================
-       VIEW 3: INDIVIDUAL SHRINE FOLIO PAGE (Illuminated Manuscript Scroll)
+       VIEW 2: INDIVIDUAL SHRINE FOLIO PAGE (Illuminated Manuscript Scroll)
        ===================================================================== -->
   <section id="view-folio" class="view view-folio" aria-label="Shrine Manuscript Folio">
     <div class="folio-shell">
@@ -368,53 +239,14 @@
   <!-- External 3D Engine (Three.js r128) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <!-- Modular Application Scripts (works over GitHub Pages, local HTTP, and file://) -->
+  <!-- 5 Core Application Scripts (All 40 3D sanctuary scenes load lazily on demand!) -->
   <script defer src="js/data/shrines.js"></script>
   <script defer src="js/modules/audio.js"></script>
   <script defer src="js/modules/map.js"></script>
   <script defer src="js/modules/scene-host.js"></script>
-  <script defer src="js/scenes/durham.js"></script>
-  <script defer src="js/scenes/york.js"></script>
-  <script defer src="js/scenes/kingscollege.js"></script>
-  <script defer src="js/scenes/canterbury.js"></script>
-  <script defer src="js/scenes/lindisfarne.js"></script>
-  <script defer src="js/scenes/westminster.js"></script>
-  <script defer src="js/scenes/ely.js"></script>
-  <script defer src="js/scenes/stalbans.js"></script>
-  <script defer src="js/scenes/glasgow.js"></script>
-  <script defer src="js/scenes/wells.js"></script>
-  <script defer src="js/scenes/glastonbury.js"></script>
-  <script defer src="js/scenes/stdavids.js"></script>
-  <script defer src="js/scenes/lincoln.js"></script>
-  <script defer src="js/scenes/winchester.js"></script>
-  <script defer src="js/scenes/oxford.js"></script>
-  <script defer src="js/scenes/walsingham.js"></script>
-  <script defer src="js/scenes/salisbury.js"></script>
-  <script defer src="js/scenes/gloucester.js"></script>
-  <script defer src="js/scenes/peterborough.js"></script>
-  <script defer src="js/scenes/standrews.js"></script>
-  <script defer src="js/scenes/stgiles.js"></script>
-  <script defer src="js/scenes/worcester.js"></script>
-  <script defer src="js/scenes/chichester.js"></script>
-  <script defer src="js/scenes/hexham.js"></script>
-  <script defer src="js/scenes/newcastle.js"></script>
-  <script defer src="js/scenes/stmachar.js"></script>
-  <script defer src="js/scenes/iona.js"></script>
-  <script defer src="js/scenes/downpatrick.js"></script>
-  <script defer src="js/scenes/holywell.js"></script>
-  <script defer src="js/scenes/burystedmunds.js"></script>
-  <script defer src="js/scenes/shrewsbury.js"></script>
-  <script defer src="js/scenes/beverley.js"></script>
-  <script defer src="js/scenes/whitby.js"></script>
-  <script defer src="js/scenes/ripon.js"></script>
-  <script defer src="js/scenes/carlisle.js"></script>
-  <script defer src="js/scenes/exeter.js"></script>
-  <script defer src="js/scenes/truro.js"></script>
-  <script defer src="js/scenes/bardsey.js"></script>
-  <script defer src="js/scenes/stpauls.js"></script>
   <script defer src="js/app.js"></script>
   <script>
-    /* Fallback loader: if scripts were uploaded flat to the repo root instead of js/ subfolders */
+    /* Fallback loader if core scripts were uploaded flat to repo root */
     window.addEventListener('load', function () {
       var P = (window.Peregrinatio = window.Peregrinatio || {});
       var queue = [];
@@ -422,50 +254,6 @@
       if (!P.AUDIO) queue.push('audio.js');
       if (!P.MAP) queue.push('map.js');
       if (!P.SCENE_HOST) queue.push('scene-host.js');
-      if (!P.DURHAM) queue.push('durham.js');
-      var sceneMap = [
-        ['york', 'york.js'],
-        ['kingscollege', 'kingscollege.js'],
-        ['canterbury', 'canterbury.js'],
-        ['lindisfarne', 'lindisfarne.js'],
-        ['westminster', 'westminster.js'],
-        ['ely', 'ely.js'],
-        ['stalbans', 'stalbans.js'],
-        ['glasgow', 'glasgow.js'],
-        ['wells', 'wells.js'],
-        ['glastonbury', 'glastonbury.js'],
-        ['stdavids', 'stdavids.js'],
-        ['lincoln', 'lincoln.js'],
-        ['winchester', 'winchester.js'],
-        ['oxford', 'oxford.js'],
-        ['walsingham-anglican', 'walsingham.js'],
-        ['salisbury', 'salisbury.js'],
-        ['gloucester', 'gloucester.js'],
-        ['peterborough', 'peterborough.js'],
-        ['standrews', 'standrews.js'],
-        ['stgiles', 'stgiles.js'],
-        ['worcester', 'worcester.js'],
-        ['chichester', 'chichester.js'],
-        ['hexham', 'hexham.js'],
-        ['newcastle', 'newcastle.js'],
-        ['stmachar', 'stmachar.js'],
-        ['iona', 'iona.js'],
-        ['downpatrick', 'downpatrick.js'],
-        ['holywell', 'holywell.js'],
-        ['burystedmunds', 'burystedmunds.js'],
-        ['shrewsbury', 'shrewsbury.js'],
-        ['beverley', 'beverley.js'],
-        ['whitby', 'whitby.js'],
-        ['ripon', 'ripon.js'],
-        ['carlisle', 'carlisle.js'],
-        ['exeter', 'exeter.js'],
-        ['truro', 'truro.js'],
-        ['bardsey', 'bardsey.js'],
-        ['stpauls', 'stpauls.js']
-      ];
-      sceneMap.forEach(function (pair) {
-        if (!P.SCENES || !P.SCENES[pair[0]]) queue.push(pair[1]);
-      });
       if (!P.APP) queue.push('app.js');
       if (!queue.length) return;
       (function loadNext(i) {
