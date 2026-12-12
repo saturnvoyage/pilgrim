@@ -1,0 +1,1402 @@
+/* ==========================================================================
+   PEREGRINATIO IN TERRAM SANCTORUM — Lindisfarne Illuminated Stylesheet
+   Lightweight 4-state liturgical theming via [data-phase] on <html>
+   ========================================================================== */
+
+:root {
+  /* Lindisfarne Mineral Pigments (Default: Sext / Day) */
+  --desk-bg: #1e1915;
+  --vellum: #f3e8cf;
+  --vellum-edge: #e1cfa9;
+  --vellum-panel: rgba(247, 239, 219, 0.95);
+  --ink: #241c15;
+  --ink-muted: #58493b;
+  --minium: #b33224;       /* Red-lead puncta stippling */
+  --woad: #2c4c6b;         /* Insular woad blue */
+  --verdigris: #385e47;    /* Copper-green */
+  --gold: #b88b2e;
+  --gold-bright: #e0b44c;
+  --plum: #692842;
+  --sea-bg: #d9e1dc;
+  --sea-ripple: #688598;
+  --land-fill: #efe2c4;
+  --land-stroke: #463526;
+  --rule: #c2ab82;
+  --shadow-soft: rgba(18, 12, 8, 0.32);
+
+  --font-uncial: 'Uncial Antiqua', 'Cinzel Decorative', Georgia, serif;
+  --font-display: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+  --font-caps: 'Cinzel', Georgia, serif;
+  --font-body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+
+  --phase-transition: background-color 1.4s ease, color 1.4s ease, border-color 1.4s ease, fill 1.4s ease, stroke 1.4s ease;
+}
+
+/* Lauds (Dawn) */
+html[data-phase="dawn"] {
+  --desk-bg: #231c21;
+  --vellum: #f5e5cc;
+  --vellum-edge: #e2c5a2;
+  --vellum-panel: rgba(248, 234, 212, 0.94);
+  --sea-bg: #d7d4d9;
+  --sea-ripple: #6f7c96;
+  --land-fill: #f0ddc0;
+}
+
+/* Vespers (Dusk) */
+html[data-phase="dusk"] {
+  --desk-bg: #18141c;
+  --vellum: #e5d0b3;
+  --vellum-edge: #c9ab86;
+  --vellum-panel: rgba(41, 31, 37, 0.93);
+  --ink: #241913;
+  --ink-muted: #554236;
+  --sea-bg: #3b4459;
+  --sea-ripple: #7d8ca8;
+  --land-fill: #d8c09c;
+  --land-stroke: #2c2017;
+}
+
+/* Compline (Night) — Entire page shifts dark & candlelit */
+html[data-phase="night"] {
+  --desk-bg: #080a10;
+  --vellum: #151a27;
+  --vellum-edge: #0d111b;
+  --vellum-panel: rgba(18, 23, 35, 0.95);
+  --ink: #ede2c8;
+  --ink-muted: #b7aa8f;
+  --minium: #dc5b48;
+  --woad: #7fa7cf;
+  --verdigris: #70a886;
+  --gold: #d9ae4e;
+  --gold-bright: #f5ce6d;
+  --sea-bg: #0f1626;
+  --sea-ripple: #32476b;
+  --land-fill: #1f2431;
+  --land-stroke: #a68c59;
+  --rule: #5c4c33;
+  --shadow-soft: rgba(0, 0, 0, 0.65);
+}
+
+/* Ensure panels in Vespers stay legible */
+html[data-phase="dusk"] .dock-panel,
+html[data-phase="dusk"] .map-card,
+html[data-phase="dusk"] .saint-popover,
+html[data-phase="dusk"] .mini-parchment,
+html[data-phase="dusk"] .durham-bar-body {
+  color: #f0e4cd;
+  border-color: #9e7e46;
+}
+html[data-phase="dusk"] .map-card-summary,
+html[data-phase="dusk"] .map-card-location,
+html[data-phase="dusk"] .saint-pop-bio,
+html[data-phase="dusk"] .mini-dedication,
+html[data-phase="dusk"] .controls-legend {
+  color: #d6c5a7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--desk-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  overflow: hidden;
+  transition: background-color 1.4s ease, color 1.4s ease;
+}
+
+button, a, input {
+  font-family: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   VIEWS ROUTING
+   ========================================================================== */
+.view {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+  position: fixed;
+  inset: 0;
+}
+
+.view.active {
+  display: block;
+}
+
+.view-folio {
+  overflow-y: auto;
+  padding: 36px 18px 64px;
+  background: radial-gradient(circle at top, rgba(60, 48, 36, 0.45), var(--desk-bg) 72%);
+}
+
+/* ==========================================================================
+   GLOBAL HOROLOGIUM (Compact 92px Top-Right Astronomical Clock)
+   ========================================================================== */
+.horologium-wrap {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 60;
+  pointer-events: auto;
+}
+
+.horologium-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 6px 6px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  box-shadow: 0 8px 22px var(--shadow-soft);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 1.2s ease, border-color 1.2s ease;
+}
+
+.horologium-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-bright);
+}
+
+.horo-outer-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.2;
+}
+
+.horo-face {
+  fill: url(#dial-grad-day);
+  stroke: var(--minium);
+  stroke-width: 0.9;
+  stroke-dasharray: 1.8 2.2;
+}
+
+html[data-phase="night"] .horo-face,
+html[data-phase="dusk"] .horo-face {
+  fill: url(#dial-grad-night);
+}
+
+.horo-num {
+  font-family: var(--font-caps);
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+html[data-phase="dusk"] .horo-num {
+  fill: #e8dcc2;
+}
+
+.horo-hand {
+  stroke: var(--minium);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.horo-hand-tip {
+  fill: var(--gold-bright);
+}
+
+.horo-pivot {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+
+.horo-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-caps);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+
+html[data-phase="dusk"] .horologium-btn {
+  color: #f2e5cb;
+}
+
+/* ==========================================================================
+   GLOBAL FLOATING SIDE DOCK (Collapsed by Default)
+   ========================================================================== */
+.side-dock {
+  position: fixed;
+  top: 148px;
+  right: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.dock-toggle,
+.dock-panel {
+  pointer-events: auto;
+}
+
+.dock-toggle {
+  width: 44px;
+  padding: 10px 6px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  box-shadow: 0 8px 20px var(--shadow-soft);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.2s ease, background-color 1.2s ease;
+}
+
+html[data-phase="dusk"] .dock-toggle {
+  color: #f2e5cb;
+}
+
+.dock-toggle:hover {
+  border-color: var(--gold-bright);
+}
+
+.dock-toggle-icon {
+  font-size: 20px;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.dock-toggle-label {
+  font-family: var(--font-caps);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.dock-panel {
+  width: 244px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  box-shadow: 0 12px 30px var(--shadow-soft);
+  transition: opacity 0.22s ease, transform 0.22s ease, background-color 1.2s ease;
+}
+
+.side-dock.collapsed .dock-panel {
+  display: none;
+}
+
+.dock-heading {
+  font-family: var(--font-caps);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.dock-antiphon {
+  margin: 0 0 10px;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink-muted);
+}
+
+html[data-phase="dusk"] .dock-antiphon {
+  color: #d7c7aa;
+}
+
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.phase-grid .dock-btn:first-child {
+  grid-column: 1 / -1;
+}
+
+.dock-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: rgba(184, 139, 46, 0.08);
+  color: inherit;
+  font-family: var(--font-caps);
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.dock-btn:hover {
+  border-color: var(--gold);
+  background: rgba(184, 139, 46, 0.2);
+}
+
+.dock-btn.active,
+.dock-btn-primary.active {
+  border-color: var(--gold-bright);
+  background: rgba(184, 139, 46, 0.3);
+  font-weight: 600;
+}
+
+.dock-divider {
+  height: 1px;
+  background: var(--rule);
+  margin: 12px 0;
+  opacity: 0.65;
+}
+
+.audio-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.audio-row .dock-btn-primary {
+  flex: 1;
+}
+
+.chant-title {
+  font-style: italic;
+  font-size: 15px;
+  margin-bottom: 8px;
+  color: var(--gold);
+}
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-caps);
+  font-size: 13px;
+}
+
+.volume-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--gold);
+}
+
+.bell-note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+html[data-phase="dusk"] .bell-note {
+  color: #cab898;
+}
+
+/* ==========================================================================
+   VIEW 1: MAIN MAP — Lindisfarne Gospels Illuminated Frame & Viewport
+   ========================================================================== */
+.map-frame {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--sea-bg);
+  overflow: hidden;
+  transition: background-color 1.4s ease;
+}
+
+/* Subtle Insular knotwork border framing the entire map */
+.insular-border {
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--gold);
+  outline: 1px dashed var(--minium);
+  outline-offset: -7px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 20;
+  box-shadow: inset 0 0 42px rgba(45, 32, 16, 0.22);
+}
+
+html[data-phase="night"] .insular-border {
+  box-shadow: inset 0 0 65px rgba(0, 0, 0, 0.72);
+}
+
+/* Top-Center Illuminated Cartouche (Strict padding & 2-line fit) */
+.map-cartouche {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: none;
+  max-width: calc(100vw - 240px);
+}
+
+.cartouche-inner {
+  pointer-events: auto;
+  background: var(--vellum-panel);
+  border: 2px solid var(--gold);
+  outline: 1.5px dotted var(--minium);
+  outline-offset: -5px;
+  border-radius: 8px;
+  padding: 8px 24px 9px;
+  text-align: center;
+  box-shadow: 0 8px 24px var(--shadow-soft);
+  transition: background-color 1.4s ease, border-color 1.4s ease;
+}
+
+html[data-phase="dusk"] .cartouche-inner {
+  color: #f2e6ce;
+}
+
+.cartouche-christogram {
+  font-family: var(--font-caps);
+  font-size: 13px;
+  letter-spacing: 0.26em;
+  color: var(--minium);
+  margin-bottom: 2px;
+}
+
+.cartouche-title {
+  margin: 0;
+  font-family: var(--font-uncial);
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+html[data-phase="dusk"] .cartouche-title {
+  color: #f5ebd4;
+}
+
+.cartouche-epigraph {
+  margin: 3px 0 0;
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--ink-muted);
+}
+
+html[data-phase="dusk"] .cartouche-epigraph {
+  color: #d6c5a7;
+}
+
+/* Interactive Pan/Zoom Map Viewport */
+.map-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.map-viewport.dragging {
+  cursor: grabbing;
+}
+
+.britain-map {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* SVG Cartography Classes */
+.map-sea-fill {
+  fill: var(--sea-bg);
+  transition: fill 1.4s ease;
+}
+
+.map-ripple {
+  fill: none;
+  stroke: var(--sea-ripple);
+  transition: stroke 1.4s ease;
+}
+
+.map-land {
+  fill: var(--land-fill);
+  stroke: var(--land-stroke);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transition: fill 1.4s ease, stroke 1.4s ease;
+}
+
+.map-island {
+  fill: var(--land-fill);
+  stroke: var(--land-stroke);
+  stroke-width: 1.4;
+  transition: fill 1.4s ease, stroke 1.4s ease;
+}
+
+.map-river {
+  fill: none;
+  stroke: var(--woad);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.72;
+  transition: stroke 1.4s ease;
+}
+
+.map-mountain {
+  fill: none;
+  stroke: var(--land-stroke);
+  stroke-width: 1.1;
+  opacity: 0.45;
+}
+
+.map-road {
+  fill: none;
+  stroke: var(--minium);
+  stroke-width: 1.25;
+  stroke-dasharray: 3.5 4.5;
+  opacity: 0.55;
+}
+
+.map-city-dot {
+  fill: var(--ink);
+  opacity: 0.72;
+}
+
+.map-city-label {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 13.5px;
+  fill: var(--ink-muted);
+  pointer-events: none;
+  transition: fill 1.4s ease;
+}
+
+html[data-phase="dusk"] .map-city-label {
+  fill: #2c2118;
+}
+
+/* Shrine Medallions on Map */
+.shrine-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.shrine-candle-halo {
+  fill: url(#candle-halo-grad);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+
+html[data-phase="dusk"] .shrine-candle-halo {
+  opacity: 0.55;
+  animation: candleFlicker 3.2s ease-in-out infinite;
+}
+
+html[data-phase="night"] .shrine-candle-halo {
+  opacity: 1;
+  animation: candleFlicker 2.6s ease-in-out infinite;
+}
+
+@keyframes candleFlicker {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  45% { transform: scale(1.1); opacity: 1; }
+  72% { transform: scale(0.95); opacity: 0.84; }
+}
+
+.shrine-durham-pulse {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 1.8;
+  animation: durhamPulse 3.4s ease-out infinite;
+}
+
+@keyframes durhamPulse {
+  0% { r: 17; opacity: 0.9; }
+  100% { r: 30; opacity: 0; }
+}
+
+.shrine-medallion-disc {
+  fill: var(--vellum);
+  stroke: var(--gold);
+  stroke-width: 2;
+  transition: transform 0.18s ease, fill 1.2s ease;
+}
+
+.shrine-node:hover .shrine-medallion-disc,
+.shrine-node:focus .shrine-medallion-disc {
+  stroke: var(--gold-bright);
+  stroke-width: 2.6;
+}
+
+.shrine-puncta {
+  fill: none;
+  stroke: var(--minium);
+  stroke-width: 1.3;
+  stroke-dasharray: 1.2 2.6;
+}
+
+.shrine-planned-ring {
+  fill: rgba(201, 156, 60, 0.12);
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.shrine-planned-star {
+  fill: var(--gold);
+}
+
+/* Map Card Popover */
+.map-card {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  z-index: 40;
+  width: min(350px, calc(100vw - 48px));
+  padding: 18px 18px 16px;
+  background: var(--vellum-panel);
+  border: 2px solid var(--gold);
+  outline: 1px dotted var(--minium);
+  outline-offset: -5px;
+  border-radius: 8px;
+  box-shadow: 0 14px 36px var(--shadow-soft);
+}
+
+.card-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+.card-close:hover {
+  opacity: 1;
+}
+
+.map-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 22px;
+}
+
+.map-card-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+  background: rgba(184, 139, 46, 0.12);
+}
+
+.map-card-tradition {
+  font-family: var(--font-caps);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.map-card-name {
+  margin: 2px 0 0;
+  font-family: var(--font-caps);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.map-card-dedication {
+  margin: 10px 0 4px;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--minium);
+}
+
+.map-card-location {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  color: var(--ink-muted);
+}
+
+.map-card-summary {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.map-card-cta {
+  display: inline-block;
+  padding: 7px 15px;
+  border: 1px solid var(--gold);
+  border-radius: 5px;
+  background: rgba(184, 139, 46, 0.18);
+  color: inherit;
+  text-decoration: none;
+  font-family: var(--font-caps);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.map-card-cta:hover {
+  background: rgba(184, 139, 46, 0.34);
+  border-color: var(--gold-bright);
+}
+
+/* Lower-Left Compact Zoom Pill & Legend */
+.map-tools {
+  position: absolute;
+  left: 22px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.zoom-pill {
+  display: inline-flex;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--vellum-panel);
+  box-shadow: 0 6px 18px var(--shadow-soft);
+}
+
+.zoom-pill button {
+  padding: 6px 12px;
+  border: none;
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-caps);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+html[data-phase="dusk"] .zoom-pill button {
+  color: #f2e6ce;
+}
+
+.zoom-pill button:last-child {
+  border-right: none;
+}
+
+.zoom-pill button:hover {
+  background: rgba(184, 139, 46, 0.24);
+}
+
+.map-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--vellum-panel);
+  font-family: var(--font-caps);
+  font-size: 12.5px;
+  color: var(--ink);
+  box-shadow: 0 6px 18px var(--shadow-soft);
+}
+
+html[data-phase="dusk"] .map-legend {
+  color: #efe2c8;
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.leg-3d { background: var(--gold-bright); box-shadow: 0 0 6px var(--gold-bright); }
+.leg-active { background: var(--minium); border: 1px solid var(--gold); }
+.leg-planned { background: transparent; border: 1.5px dashed var(--gold); }
+
+/* Bottom-Right Quiet Credits */
+.map-credits {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  z-index: 30;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: var(--vellum-panel);
+  border: 1px solid var(--rule);
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
+html[data-phase="dusk"] .map-credits {
+  color: #decba8;
+}
+
+/* ==========================================================================
+   VIEW 2: FULL-VIEWPORT 3D DURHAM CATHEDRAL (Zero Corner-Lock)
+   ========================================================================== */
+.view-durham {
+  background: #0d121c;
+}
+
+.durham-canvas-host {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+.durham-canvas-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* HUD overlay strictly pointer-events: none so canvas dragging is NEVER blocked */
+.durham-hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+
+/* Top-Left Walnut-Roller Mini-Scroll */
+.mini-scroll {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 248px;
+  pointer-events: auto;
+}
+
+.mini-roller {
+  height: 11px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2b1d12 0%, #6d4f37 35%, #463120 75%, #1e130b 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.mini-roller::before,
+.mini-roller::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 8px;
+  height: 15px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #c9a14a, #725319);
+}
+.mini-roller::before { left: -4px; }
+.mini-roller::after { right: -4px; }
+
+.mini-parchment {
+  background: var(--vellum-panel);
+  border-left: 1px solid var(--gold);
+  border-right: 1px solid var(--gold);
+  padding: 9px 14px 10px;
+  box-shadow: 0 10px 26px var(--shadow-soft);
+}
+
+.mini-back {
+  display: inline-block;
+  margin-bottom: 3px;
+  font-family: var(--font-caps);
+  font-size: 13px;
+  color: var(--minium);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+}
+
+.mini-back:hover {
+  text-decoration: underline;
+}
+
+.mini-title {
+  margin: 0;
+  font-family: var(--font-caps);
+  font-variant: small-caps;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+}
+
+.mini-dedication {
+  margin: 3px 0 0;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+/* Vertically Stacked St Cuthbert & St Bede Medallions */
+.saint-stack {
+  position: absolute;
+  left: 18px;
+  bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.saint-medallion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 6px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 6px 18px var(--shadow-soft);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+html[data-phase="dusk"] .saint-medallion {
+  color: #f2e5cb;
+}
+
+.saint-medallion:hover {
+  transform: translateX(3px);
+  border-color: var(--gold-bright);
+}
+
+.saint-medallion span {
+  font-family: var(--font-caps);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+.medallion-bg {
+  fill: var(--vellum);
+  stroke: var(--gold);
+  stroke-width: 1.6;
+}
+
+html[data-phase="night"] .medallion-bg {
+  fill: #1b2234;
+}
+
+/* Saint Popover */
+.saint-popover {
+  position: absolute;
+  left: 106px;
+  bottom: 96px;
+  width: min(370px, calc(100vw - 130px));
+  padding: 16px 18px 14px;
+  border: 2px solid var(--gold);
+  outline: 1px dotted var(--minium);
+  outline-offset: -5px;
+  border-radius: 8px;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  box-shadow: 0 14px 36px var(--shadow-soft);
+  pointer-events: auto;
+}
+
+.saint-pop-era {
+  font-family: var(--font-caps);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.saint-pop-name {
+  margin: 2px 0 8px;
+  font-family: var(--font-caps);
+  font-size: 20px;
+}
+
+.saint-pop-bio {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  line-height: 1.48;
+  color: var(--ink-muted);
+}
+
+.saint-pop-quote {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--gold);
+  background: rgba(184, 139, 46, 0.1);
+  font-style: italic;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.saint-pop-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.saint-pop-source {
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* Monk Mode D-Pad */
+.monk-dpad {
+  position: absolute;
+  right: 22px;
+  bottom: 98px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--vellum-panel);
+  box-shadow: 0 10px 26px var(--shadow-soft);
+  pointer-events: auto;
+  text-align: center;
+}
+
+.monk-hint {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.dpad-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dpad-mid {
+  display: flex;
+  gap: 4px;
+}
+
+.dpad-grid button {
+  width: 38px;
+  height: 36px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(184, 139, 46, 0.16);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.dpad-grid button:active {
+  background: rgba(184, 139, 46, 0.42);
+}
+
+/* Collapsible Bottom Control Bar */
+.durham-bottom-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.durham-bar-toggle {
+  pointer-events: auto;
+  padding: 4px 16px;
+  border: 1px solid var(--gold);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--vellum-panel);
+  color: var(--ink);
+  font-family: var(--font-caps);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+html[data-phase="dusk"] .durham-bar-toggle {
+  color: #f2e5cb;
+}
+
+.durham-bottom-bar.collapsed .durham-bar-toggle {
+  border-bottom: 1px solid var(--gold);
+  border-radius: 8px;
+}
+
+.durham-bottom-bar.collapsed .durham-bar-body {
+  display: none;
+}
+
+.durham-bar-body {
+  pointer-events: auto;
+  padding: 10px 14px 8px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--vellum-panel);
+  box-shadow: 0 12px 30px var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewpoint-group,
+.mode-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vp-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: rgba(184, 139, 46, 0.1);
+  color: inherit;
+  font-family: var(--font-caps);
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.vp-btn:hover {
+  border-color: var(--gold);
+  background: rgba(184, 139, 46, 0.24);
+}
+
+.vp-btn.active {
+  border-color: var(--gold-bright);
+  background: rgba(184, 139, 46, 0.34);
+  font-weight: 600;
+}
+
+.vp-btn-accent {
+  border-color: var(--minium);
+}
+
+.controls-legend {
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   VIEW 3: SHRINE MANUSCRIPT FOLIO
+   ========================================================================== */
+.folio-shell {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.roller {
+  height: 20px;
+  margin: 0 -14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2a1d13 0%, #6d4f38 34%, #493322 72%, #20150d 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.roller::before,
+.roller::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 26px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #c69d47, #6d4f18);
+}
+.roller::before { left: -6px; }
+.roller::after { right: -6px; }
+
+.folio-parchment {
+  background: var(--vellum);
+  color: var(--ink);
+  padding: 36px 40px;
+  border-left: 1px solid var(--gold);
+  border-right: 1px solid var(--gold);
+  box-shadow: 0 18px 42px var(--shadow-soft);
+  transition: background-color 1.4s ease, color 1.4s ease;
+}
+
+.folio-inner-border {
+  border: 1.5px solid var(--gold);
+  outline: 1px dotted var(--minium);
+  outline-offset: -7px;
+  padding: 28px 30px;
+}
+
+.folio-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.folio-back {
+  font-family: var(--font-caps);
+  font-size: 15px;
+  color: var(--minium);
+  text-decoration: none;
+}
+
+.folio-back:hover {
+  text-decoration: underline;
+}
+
+.folio-badge {
+  font-family: var(--font-caps);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold);
+}
+
+.folio-header {
+  text-align: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 22px;
+}
+
+.folio-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(184, 139, 46, 0.12);
+}
+
+.folio-tradition {
+  margin: 0 0 4px;
+  font-family: var(--font-caps);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.folio-title {
+  margin: 0;
+  font-family: var(--font-uncial);
+  font-size: clamp(24px, 3.6vw, 34px);
+  font-weight: 400;
+}
+
+.folio-dedication {
+  margin: 8px 0 4px;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--minium);
+}
+
+.folio-meta {
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--ink-muted);
+}
+
+.folio-body {
+  font-size: 18px;
+  line-height: 1.72;
+}
+
+.folio-body p {
+  margin: 0 0 16px;
+}
+
+.folio-quote {
+  margin: 20px 0;
+  padding: 12px 18px;
+  border-left: 3px solid var(--gold);
+  background: rgba(184, 139, 46, 0.1);
+  font-style: italic;
+}
+
+.folio-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .map-cartouche {
+    max-width: calc(100vw - 140px);
+    left: 16px;
+    transform: none;
+  }
+  .cartouche-inner {
+    padding: 6px 14px;
+  }
+  .map-legend {
+    display: none;
+  }
+  .folio-parchment {
+    padding: 20px 16px;
+  }
+  .folio-inner-border {
+    padding: 18px 16px;
+  }
+  .saint-popover {
+    left: 14px;
+    bottom: 225px;
+    width: calc(100vw - 28px);
+  }
+}
