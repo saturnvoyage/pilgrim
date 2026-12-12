@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Peregrinatio in Terram Sanctorum — Medieval Christian Shrines of Britain</title>
+  <meta name="description" content="Interactive Lindisfarne-style illuminated pilgrimage map and 40 walkable 3D medieval Christian sanctuaries across Great Britain and Northern Ireland." />
+  <meta name="theme-color" content="#1e1915" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Peregrinatio in Terram Sanctorum" />
+  <meta property="og:description" content="Explore 40 interactive 3D cathedrals, abbeys, and shrines across Britain with liturgical hours, 4 seasons, sacred chant, and Walk as Monk mode." />
+  <meta property="og:url" content="https://saturnvoyage.github.io/pilgrim/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231e1915' stroke='%23e0b44c' stroke-width='3'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23e0b44c' font-family='Georgia,serif'%3E%E2%98%A7%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
@@ -90,6 +99,18 @@
           <button type="button" class="dock-btn active" data-set-season="summer">Summer</button>
           <button type="button" class="dock-btn" data-set-season="autumn">Autumn</button>
           <button type="button" class="dock-btn" data-set-season="winter">Winter</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-section">
+        <div class="dock-heading">Atmosphere &amp; Weather</div>
+        <div class="phase-grid" role="group" aria-label="Weather Mode">
+          <button type="button" class="dock-btn active" data-set-weather="auto">Weather: Auto</button>
+          <button type="button" class="dock-btn" data-set-weather="clear">Clear</button>
+          <button type="button" class="dock-btn" data-set-weather="mist">Mist</button>
+          <button type="button" class="dock-btn" data-set-weather="rain">Rain</button>
         </div>
       </div>
 
@@ -194,7 +215,8 @@
           <button type="button" id="btn-zoom-out" title="Zoom Out (−)">−</button>
           <button type="button" id="btn-zoom-reset" title="Reset View (0)">Reset</button>
           <button type="button" id="btn-routes" aria-expanded="false" aria-controls="routes-drawer" title="Trace historic pilgrimage trails">Routes (4)</button>
-          <button type="button" id="btn-shrine-index" aria-expanded="false" aria-controls="shrine-index-drawer" title="Open searchable directory &amp; Pilgrim's Passport">Index (40)</button>
+          <button type="button" id="btn-passport" aria-expanded="false" aria-controls="passport-modal" title="Open Illuminated Pilgrim's Passport">Passport</button>
+          <button type="button" id="btn-shrine-index" aria-expanded="false" aria-controls="shrine-index-drawer" title="Open searchable directory">Index (40)</button>
         </div>
         <div class="map-legend">
           <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary (40)</span>
@@ -236,13 +258,30 @@
     </div>
   </section>
 
+  <!-- Illuminated Pilgrim's Passport Folio Modal -->
+  <div id="passport-modal" class="passport-modal hidden" role="dialog" aria-modal="true" aria-label="Pilgrim's Passport Folio">
+    <div class="passport-sheet">
+      <button type="button" id="passport-close" class="card-close" aria-label="Close Pilgrim's Passport">×</button>
+      <div class="passport-head">
+        <div class="cartouche-christogram" aria-hidden="true">Α · ☧ · Ω</div>
+        <h2 class="passport-title">Pilgrim’s Passport</h2>
+        <p id="passport-modal-sub" class="passport-sub">0 of 40 Sanctuaries Stamped</p>
+      </div>
+      <div class="passport-section-label">Pilgrimage Ways Progress</div>
+      <div id="passport-routes-grid" class="passport-routes-grid"></div>
+      <div class="passport-section-label">Sanctuary Wax Seals (40)</div>
+      <div id="passport-seals-grid" class="passport-seals-grid"></div>
+    </div>
+  </div>
+
   <!-- External 3D Engine (Three.js r128) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-  <!-- 5 Core Application Scripts (All 40 3D sanctuary scenes load lazily on demand!) -->
+  <!-- 6 Core Application Scripts (All 40 3D sanctuary scenes load lazily on demand!) -->
   <script defer src="js/data/shrines.js"></script>
   <script defer src="js/modules/audio.js"></script>
   <script defer src="js/modules/map.js"></script>
+  <script defer src="js/modules/arch-kit.js"></script>
   <script defer src="js/modules/scene-host.js"></script>
   <script defer src="js/app.js"></script>
   <script>
@@ -253,6 +292,7 @@
       if (!P.DATA) queue.push('shrines.js');
       if (!P.AUDIO) queue.push('audio.js');
       if (!P.MAP) queue.push('map.js');
+      if (!P.ARCH_KIT) queue.push('arch-kit.js');
       if (!P.SCENE_HOST) queue.push('scene-host.js');
       if (!P.APP) queue.push('app.js');
       if (!queue.length) return;

@@ -34,6 +34,7 @@
   let seasonTimelapse = false;
   let seasonProgress = 1.0;
   let currentSeasonKey = 'summer';
+  let currentWeatherMode = 'auto';
 
   let activeRouteId = null;
   let routeRequestToken = 0;
@@ -214,6 +215,22 @@
     }, 250);
   }
 
+  function applyWeather(mode) {
+    currentWeatherMode = mode || 'auto';
+    document.documentElement.setAttribute('data-weather', currentWeatherMode);
+    document.querySelectorAll('[data-set-weather]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-set-weather') === currentWeatherMode);
+    });
+    if (P.AUDIO && typeof P.AUDIO.setWeather === 'function') {
+      P.AUDIO.setWeather(currentWeatherMode === 'auto' ? 'clear' : currentWeatherMode);
+    }
+    if (P.SCENES) {
+      Object.values(P.SCENES).forEach(function (sceneCtrl) {
+        if (sceneCtrl && typeof sceneCtrl.setWeather === 'function') sceneCtrl.setWeather(currentWeatherMode);
+      });
+    }
+  }
+
   /* ------------------------------------------------------------------------
      Global Floating Office Dock & Horologium Controls
      ------------------------------------------------------------------------ */
@@ -275,6 +292,12 @@
           const found = SEASONS.find(function (s) { return s.key === val; });
           if (found) applySeason(found.progress, false);
         }
+      });
+    });
+
+    document.querySelectorAll('[data-set-weather]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyWeather(btn.getAttribute('data-set-weather'));
       });
     });
 
@@ -391,6 +414,73 @@
     }
     btn.addEventListener('click', function () { setOpen(drawer.classList.contains('hidden')); });
     if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+  }
+
+  /* ------------------------------------------------------------------------
+     Illuminated Pilgrim's Passport Folio Modal (Wax Seals & Route Progress)
+     ------------------------------------------------------------------------ */
+  function renderPassportModal() {
+    const subEl = document.getElementById('passport-modal-sub');
+    const routesGrid = document.getElementById('passport-routes-grid');
+    const sealsGrid = document.getElementById('passport-seals-grid');
+    if (!P.DATA || !routesGrid || !sealsGrid) return;
+
+    const total = P.DATA.SHRINES.length;
+    if (subEl) subEl.textContent = visitedShrines.size + ' of ' + total + ' Sanctuaries Stamped';
+
+    routesGrid.innerHTML = '';
+    (P.DATA.PILGRIMAGE_ROUTES || []).forEach(function (r) {
+      const done = r.stops.filter(function (id) { return visitedShrines.has(id); }).length;
+      const pct = Math.round((done / r.stops.length) * 100);
+      const row = document.createElement('div');
+      row.className = 'passport-route-item';
+      row.innerHTML =
+        '<div class="passport-route-top"><span>' + r.name + '</span><strong>' + done + ' / ' + r.stops.length + '</strong></div>' +
+        '<div class="passport-bar"><div class="passport-bar-fill" style="width:' + pct + '%"></div></div>';
+      routesGrid.appendChild(row);
+    });
+
+    sealsGrid.innerHTML = '';
+    P.DATA.SHRINES.forEach(function (s) {
+      const stamped = visitedShrines.has(s.id);
+      const a = document.createElement('a');
+      a.href = '#shrine/' + s.id;
+      a.className = stamped ? 'passport-seal stamped' : 'passport-seal';
+      a.innerHTML =
+        '<span class="seal-wax">' + (stamped ? '✦' : '○') + '</span>' +
+        '<span class="seal-name">' + s.name.replace(/ Cathedral| Abbey| Priory| Minster/g, '') + '</span>';
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        const modal = document.getElementById('passport-modal');
+        if (modal) modal.classList.add('hidden');
+        navigate('#shrine/' + s.id);
+      });
+      sealsGrid.appendChild(a);
+    });
+  }
+
+  function bindPassportModal() {
+    const btn = document.getElementById('btn-passport');
+    const modal = document.getElementById('passport-modal');
+    const closeBtn = document.getElementById('passport-close');
+    const summaryEl = document.getElementById('passport-count');
+    if (!modal) return;
+    function setOpen(open) {
+      modal.classList.toggle('hidden', !open);
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      if (open) renderPassportModal();
+    }
+    if (btn) btn.addEventListener('click', function () { setOpen(modal.classList.contains('hidden')); });
+    if (summaryEl) {
+      summaryEl.style.cursor = 'pointer';
+      summaryEl.title = 'Click to open full Pilgrim’s Passport Folio';
+      summaryEl.addEventListener('click', function () { setOpen(true); });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) setOpen(false); });
+    global.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !modal.classList.contains('hidden')) setOpen(false);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -543,7 +633,7 @@
           setLoadingToast(false);
           if (sceneCtrl) {
             stampPassport(shrineId);
-            sceneCtrl.enter(currentPhase, seasonProgress);
+            sceneCtrl.enter(currentPhase, seasonProgress, currentWeatherMode);
           } else {
             renderFolio(shrine);
             viewFolio.classList.add('active');
@@ -590,8 +680,13 @@
     bindGlobalControls();
     bindShrineIndex();
     bindRoutesDrawer();
+    bindPassportModal();
     applyPhase('day', 12.0);
     applySeason(1.0, false);
+    applyWeather('auto');
+    if ('serviceWorker' in navigator && (global.location.protocol === 'https:' || global.location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
     startHorologiumTimer();
     startSeasonTimer();
 

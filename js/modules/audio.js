@@ -400,6 +400,7 @@
      ------------------------------------------------------------------------ */
   let ambienceEnabled = true;
   let currentEnv = 'map';
+  let currentWeather = 'clear';
   let ambSource = null;
   let ambFilter = null;
   let ambLfo = null;
@@ -430,7 +431,7 @@
       g.gain.linearRampToValueAtTime(0.018, now + 0.09);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
       osc.connect(g);
-      g.connect(convolver || masterGain);
+      g.connect(reverbNode || masterGain);
       osc.start(now);
       osc.stop(now + 0.65);
       scheduleDistantGull();
@@ -463,7 +464,14 @@
     ambLfoGain = ctx.createGain();
     ambGain = ctx.createGain();
 
-    if (currentEnv === 'coastal') {
+    if (currentWeather === 'rain') {
+      ambFilter.type = 'bandpass';
+      ambFilter.frequency.value = 1150;
+      ambFilter.Q.value = 0.45;
+      ambLfo.frequency.value = 0.22;
+      ambLfoGain.gain.value = 180;
+      ambGain.gain.value = 0.12;
+    } else if (currentEnv === 'coastal') {
       ambFilter.type = 'lowpass';
       ambFilter.frequency.value = 540;
       ambLfo.frequency.value = 0.13; // Slow rhythmic North Sea wave wash
@@ -514,7 +522,7 @@
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
     src.connect(flt);
     flt.connect(g);
-    g.connect(convolver || masterGain);
+    g.connect(reverbNode || masterGain);
     src.start(now);
   }
 
@@ -540,6 +548,10 @@
     prevChant: function () { selectChant(chantIndex - 1); },
     setEnvironment: function (env) {
       currentEnv = env || 'map';
+      if (isPlaying) syncAmbience();
+    },
+    setWeather: function (w) {
+      currentWeather = w || 'clear';
       if (isPlaying) syncAmbience();
     },
     toggleAmbience: function () {

@@ -72,10 +72,32 @@
     return tex;
   }
 
-  /* Deterministic Value Noise Helper for Photo-Grade Multi-Octave Stone Grain */
+  /* Smooth Multi-Octave Value Noise & fBm Helpers (Eliminates Flat Procedural Rectangles) */
   function hash2D(x, y) {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return n - Math.floor(n);
+  }
+
+  function smoothNoise2D(x, y, period) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const p = period || 64;
+    const x0 = ((ix % p) + p) % p, x1 = (x0 + 1) % p;
+    const y0 = ((iy % p) + p) % p, y1 = (y0 + 1) % p;
+    const a = hash2D(x0, y0), b = hash2D(x1, y0);
+    const c = hash2D(x0, y1), d = hash2D(x1, y1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
+
+  function fbmTileable(u, v, baseFreq) {
+    const f = baseFreq || 8;
+    return (
+      smoothNoise2D(u * f,     v * f,     f) * 0.52 +
+      smoothNoise2D(u * f * 2, v * f * 2, f * 2) * 0.28 +
+      smoothNoise2D(u * f * 4, v * f * 4, f * 4) * 0.14 +
+      smoothNoise2D(u * f * 8, v * f * 8, f * 8) * 0.06
+    );
   }
 
   function getSharedAshlarDetailMaps(repeatX, repeatY) {
@@ -88,41 +110,54 @@
     const rc = document.createElement('canvas'); rc.width = sz; rc.height = sz;
     const rg = rc.getContext('2d');
 
-    bg.fillStyle = '#c8c8c8'; bg.fillRect(0, 0, sz, sz);
-    rg.fillStyle = '#d4d4d4'; rg.fillRect(0, 0, sz, sz);
+    const bImg = bg.createImageData(sz, sz);
+    const rImg = rg.createImageData(sz, sz);
+    const bd = bImg.data, rd = rImg.data;
+    const rows = 10, cols = 5;
 
-    const rows = 10, rowH = sz / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = r * rowH, off = (r % 2) * 56;
-      for (let col = -1; col < 6; col++) {
-        const x = col * 112 + off;
-        const hShade = 172 + Math.floor(hash2D(r + 11, col + 23) * 48);
-        bg.fillStyle = 'rgb(' + hShade + ',' + hShade + ',' + hShade + ')';
-        bg.fillRect(x + 3, y + 3, 106, rowH - 6);
+    for (let y = 0; y < sz; y++) {
+      const v = y / sz;
+      for (let x = 0; x < sz; x++) {
+        const u = x / sz;
+        /* Tileable fBm mineral surface roughness & organic joint wobble */
+        const nMacro = fbmTileable(u, v, 8);
+        const nFine  = smoothNoise2D(u * 48, v * 48, 48);
+        const wobbleY = (nMacro - 0.5) * 0.012;
+        const vy = ((v + wobbleY) * rows + rows) % rows;
+        const row = Math.floor(vy);
+        const fy = vy - row;
 
-        /* Subtle dressed stone chamfer inside mortar edge */
-        bg.strokeStyle = 'rgb(' + Math.max(90, hShade - 35) + ',' + Math.max(90, hShade - 35) + ',' + Math.max(90, hShade - 35) + ')';
-        bg.lineWidth = 2.2;
-        bg.strokeRect(x + 2, y + 2, 108, rowH - 4);
+        const wobbleX = (smoothNoise2D(u * 12, v * 12, 12) - 0.5) * 0.014;
+        const vx = ((u + wobbleX + (row % 2) * 0.5 / cols) * cols + cols) % cols;
+        const col = Math.floor(vx);
+        const fx = vx - col;
 
-        const rShade = 192 + Math.floor(hash2D(r + 31, col + 7) * 38);
-        rg.fillStyle = 'rgb(' + rShade + ',' + rShade + ',' + rShade + ')';
-        rg.fillRect(x + 2, y + 2, 108, rowH - 4);
+        /* Recessed hand-laid mortar joints + dressed stone bevels */
+        const dyEdge = Math.min(fy, 1.0 - fy);
+        const dxEdge = Math.min(fx, 1.0 - fx) * 1.9;
+        const edgeDist = Math.min(dyEdge, dxEdge);
+        const mortarMask = edgeDist < 0.045 ? (edgeDist / 0.045) : 1.0;
+        const bevel = edgeDist < 0.12 ? (0.72 + 0.28 * ((edgeDist - 0.045) / 0.075)) : 1.0;
 
-        /* Recessed mortar joint */
-        bg.strokeStyle = '#282828'; bg.lineWidth = 3.6; bg.strokeRect(x, y, 112, rowH);
-        rg.strokeStyle = '#f8f8f8'; rg.lineWidth = 3.6; rg.strokeRect(x, y, 112, rowH);
+        const blkH = 0.68 + hash2D(row + 11, col + 23) * 0.22;
+        const spall = nFine < 0.18 ? -0.14 : 0.0;
+        let hVal = (blkH * bevel + (nMacro - 0.5) * 0.20 + (nFine - 0.5) * 0.14 + spall) * mortarMask;
+        hVal = Math.max(0.08, Math.min(1.0, hVal));
+
+        let rVal = mortarMask < 0.99 ? 0.96 : (0.74 + (1.0 - nMacro) * 0.16 + (nFine - 0.5) * 0.08);
+        rVal = Math.max(0.45, Math.min(1.0, rVal));
+
+        const idx = (y * sz + x) * 4;
+        const hb = Math.round(hVal * 255);
+        const rb = Math.round(rVal * 255);
+        bd[idx] = bd[idx + 1] = bd[idx + 2] = hb; bd[idx + 3] = 255;
+        rd[idx] = rd[idx + 1] = rd[idx + 2] = rb; rd[idx + 3] = 255;
       }
     }
-    /* Multi-scale tactile mineral pitting & tool marks */
-    for (let i = 0; i < 3600; i++) {
-      const px = (i * 197 + 13) % sz, py = (i * 313 + 29) % sz;
-      const v = (i % 2 === 0) ? 132 : 234;
-      bg.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.22)';
-      bg.fillRect(px, py, (i % 3) + 1, (i % 2) + 1);
-    }
+    bg.putImageData(bImg, 0, 0);
+    rg.putImageData(rImg, 0, 0);
 
-    const normalTex = heightCanvasToNormalTexture(bc, 2.4, repeatX || 3, repeatY || 3);
+    const normalTex = heightCanvasToNormalTexture(bc, 2.75, repeatX || 3, repeatY || 3);
     const roughTex = new THREE.CanvasTexture(rc);
     roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
     roughTex.repeat.set(repeatX || 3, repeatY || 3);
@@ -150,7 +185,7 @@
         const y = r * rowH, off = (r % 2) * 56;
         for (let col = -1; col < 6; col++) {
           const x = col * 112 + off;
-          const h = 182 + Math.floor(hash2D(r + 5, col + 19) * 44);
+          const h = 180 + Math.floor(hash2D(r + 5, col + 19) * 48);
           bg.fillStyle = 'rgb(' + h + ',' + h + ',' + h + ')';
           bg.fillRect(x + 3, y + 4, 105, rowH - 7);
           const rv = 185 + Math.floor(hash2D(r + 13, col + 7) * 35);
@@ -167,15 +202,14 @@
           const rx = 9 + hash2D(x + 3, y) * 5;
           const ry = 7 + hash2D(x, y + 7) * 4;
           const grad = bg.createRadialGradient(jx - 2, jy - 2, 1, jx, jy, rx);
-          grad.addColorStop(0, '#f2f2f2'); grad.addColorStop(0.7, '#b4b4b4'); grad.addColorStop(1, '#323232');
+          grad.addColorStop(0, '#f4f4f4'); grad.addColorStop(0.7, '#b4b4b4'); grad.addColorStop(1, '#323232');
           bg.fillStyle = grad;
           bg.beginPath(); bg.ellipse(jx, jy, rx, ry, hash2D(x + 1, y + 2) * 3.1, 0, Math.PI * 2); bg.fill();
-          rg.fillStyle = '#707070'; // Glossy fractured flint faces vs matte mortar
+          rg.fillStyle = '#686868';
           rg.beginPath(); rg.ellipse(jx, jy, rx * 0.8, ry * 0.8, 0, 0, Math.PI * 2); rg.fill();
         }
       }
     } else {
-      /* Irregular coursed fieldstone / granite rubble */
       let y = 0;
       for (let r = 0; r < 14 && y < sz; r++) {
         const rowH = 26 + Math.floor(hash2D(r, 9) * 20);
@@ -195,13 +229,13 @@
         y += rowH;
       }
     }
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 2400; i++) {
       const px = (i * 199 + 7) % sz, py = (i * 307 + 19) % sz;
-      bg.fillStyle = i % 2 === 0 ? 'rgba(245,245,245,0.18)' : 'rgba(25,25,25,0.20)';
+      bg.fillStyle = i % 2 === 0 ? 'rgba(245,245,245,0.20)' : 'rgba(25,25,25,0.22)';
       bg.fillRect(px, py, 2, 2);
     }
 
-    const normalTex = heightCanvasToNormalTexture(bc, family === 'flint' ? 3.1 : 2.6, repeatX || 3, repeatY || 3);
+    const normalTex = heightCanvasToNormalTexture(bc, family === 'flint' ? 3.2 : 2.7, repeatX || 3, repeatY || 3);
     const roughTex = new THREE.CanvasTexture(rc);
     roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
     roughTex.repeat.set(repeatX || 3, repeatY || 3);
@@ -209,33 +243,27 @@
     return _regionalDetailCache[key];
   }
 
-  /* Alpha-Tested Painted Organic Leaf-Cluster Texture for Semi-Realistic Trees */
+  /* Soft Foliage Albedo+Bump Breakup Texture for Volumetric Normal-Smoothed Tree Crowns */
   function getSharedLeafCardTex() {
     if (_sharedLeafCardTex) return _sharedLeafCardTex;
     const sz = 256;
     const c = document.createElement('canvas'); c.width = sz; c.height = sz;
     const g = c.getContext('2d');
-    g.clearRect(0, 0, sz, sz);
-    /* Dark woody twig core */
-    g.strokeStyle = '#3b2d20'; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(128, 224); g.lineTo(128, 72);
-    g.moveTo(128, 165); g.lineTo(74, 118);
-    g.moveTo(128, 148); g.lineTo(182, 108);
-    g.stroke();
-    /* Layered painted leaf dabs (monochrome bright so material.color tints cleanly per season!) */
-    for (let i = 0; i < 150; i++) {
-      const a = hash2D(i, 1) * Math.PI * 2;
-      const rad = Math.pow(hash2D(i, 2), 0.62) * 96;
-      const lx = 128 + Math.cos(a) * rad;
-      const ly = 118 + Math.sin(a) * rad * 0.88;
-      const lr = 10 + hash2D(i, 3) * 14;
-      const shade = 155 + Math.floor(hash2D(i, 4) * 95);
-      g.fillStyle = 'rgb(' + shade + ',' + Math.min(255, shade + 10) + ',' + Math.max(120, shade - 10) + ')';
+    g.fillStyle = '#c4ccc0'; g.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 520; i++) {
+      const lx = hash2D(i, 1) * sz, ly = hash2D(i, 2) * sz;
+      const lr = 7 + hash2D(i, 3) * 14;
+      const v = 135 + Math.floor(hash2D(i, 4) * 115);
+      g.fillStyle = 'rgb(' + v + ',' + Math.min(255, v + 8) + ',' + Math.max(105, v - 12) + ')';
       g.beginPath();
-      g.ellipse(lx, ly, lr, lr * 0.66, hash2D(i, 5) * Math.PI, 0, Math.PI * 2);
+      g.ellipse(lx, ly, lr, lr * 0.65, hash2D(i, 5) * Math.PI, 0, Math.PI * 2);
       g.fill();
     }
-    _sharedLeafCardTex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.encoding = THREE.sRGBEncoding;
+    _sharedLeafCardTex = tex;
     return _sharedLeafCardTex;
   }
 
@@ -245,24 +273,25 @@
     const sz = 256;
     const c = document.createElement('canvas'); c.width = sz; c.height = sz;
     const g = c.getContext('2d');
-    g.fillStyle = '#53504b'; g.fillRect(0, 0, sz, sz);
+    g.fillStyle = '#4c4944'; g.fillRect(0, 0, sz, sz);
     const bc = document.createElement('canvas'); bc.width = sz; bc.height = sz;
     const bg = bc.getContext('2d');
-    bg.fillStyle = '#383838'; bg.fillRect(0, 0, sz, sz);
+    bg.fillStyle = '#323232'; bg.fillRect(0, 0, sz, sz);
     for (let r = 0; r < 16; r++) {
       const y = r * 16, off = (r % 2) * 12;
       for (let col = -1; col < 12; col++) {
         const x = col * 24 + off;
-        const v = 108 + Math.floor(hash2D(r, col) * 44);
+        const v = 104 + Math.floor(hash2D(r, col) * 48);
         g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')';
         g.fillRect(x + 2, y + 2, 20, 12);
-        bg.fillStyle = 'rgb(' + (165 + (v % 55)) + ',' + (165 + (v % 55)) + ',' + (165 + (v % 55)) + ')';
+        bg.fillStyle = 'rgb(' + (168 + (v % 55)) + ',' + (168 + (v % 55)) + ',' + (168 + (v % 55)) + ')';
         bg.fillRect(x + 2, y + 2, 20, 12);
       }
     }
     const map = new THREE.CanvasTexture(c);
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(16, 12);
-    const norm = heightCanvasToNormalTexture(bc, 1.9, 16, 12);
+    map.encoding = THREE.sRGBEncoding;
+    const norm = heightCanvasToNormalTexture(bc, 2.2, 16, 12);
     _sharedCobbleTex = { map: map, normalMap: norm };
     return _sharedCobbleTex;
   }
@@ -276,11 +305,9 @@
     const eg = em.getContext('2d');
     g.fillStyle = '#cbbca3'; g.fillRect(0, 0, 256, 256);
     eg.fillStyle = '#000000'; eg.fillRect(0, 0, 256, 256);
-    /* Dark timber beams */
     g.fillStyle = '#473628';
     for (let y = 0; y < 256; y += 84) g.fillRect(0, y, 256, 7);
     for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 6, 256);
-    /* Mullioned town windows */
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 4; col++) {
         const wx = col * 64 + 18, wy = r * 84 + 22;
@@ -290,8 +317,8 @@
         }
       }
     }
-    const map = new THREE.CanvasTexture(c);
-    const emissiveMap = new THREE.CanvasTexture(em);
+    const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding;
+    const emissiveMap = new THREE.CanvasTexture(em); emissiveMap.encoding = THREE.sRGBEncoding;
     _sharedTownWinTex = { map: map, emissiveMap: emissiveMap };
     return _sharedTownWinTex;
   }
@@ -312,73 +339,84 @@
       g.lineWidth = 4.5;
       g.beginPath(); g.moveTo(bx, 126); g.quadraticCurveTo(bx + lean * 0.5, 126 - h * 0.55, bx + lean, 126 - h); g.stroke();
     }
-    _sharedTuftTex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    _sharedTuftTex = tex;
     return _sharedTuftTex;
   }
 
+  /* Smooth Multi-Octave fBm Fractured Ashlar Stonework (Eliminates Drawn-Block Look) */
   function makeAshlarTexture(baseHex, lineHex, repeatX, repeatY) {
     const sz = 512;
     const c = document.createElement('canvas');
     c.width = sz; c.height = sz;
     const g = c.getContext('2d');
-    g.fillStyle = baseHex;
-    g.fillRect(0, 0, sz, sz);
+    const baseCol = new THREE.Color(baseHex || '#cbb896');
+    const br = baseCol.r * 255, bgc = baseCol.g * 255, bb = baseCol.b * 255;
 
-    const rows = 10, rowH = sz / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = r * rowH, off = (r % 2) * 56;
-      for (let col = -1; col < 6; col++) {
-        const x = col * 112 + off;
-        const frac = hash2D(r + 3, col + 17);
-        const delta = (frac - 0.5) * 2.0;
-        g.fillStyle = delta > 0
-          ? 'rgba(255,248,232,' + (delta * 0.11).toFixed(3) + ')'
-          : 'rgba(26,18,10,' + (-delta * 0.12).toFixed(3) + ')';
-        g.fillRect(x, y, 112, rowH);
+    const img = g.createImageData(sz, sz);
+    const dst = img.data;
+    const rows = 10, cols = 5;
 
-        /* Subtle mineral stratification band per stone block */
-        if (frac > 0.35) {
-          g.fillStyle = 'rgba(42,32,20,0.045)';
-          g.fillRect(x + 4, y + rowH * (0.25 + frac * 0.4), 104, 4);
+    for (let y = 0; y < sz; y++) {
+      const v = y / sz;
+      for (let x = 0; x < sz; x++) {
+        const u = x / sz;
+        const nMacro = fbmTileable(u, v, 8);
+        const nFine  = smoothNoise2D(u * 48, v * 48, 48);
+        const wobbleY = (nMacro - 0.5) * 0.012;
+        const vy = ((v + wobbleY) * rows + rows) % rows;
+        const row = Math.floor(vy);
+        const fy = vy - row;
+
+        const wobbleX = (smoothNoise2D(u * 12, v * 12, 12) - 0.5) * 0.014;
+        const vx = ((u + wobbleX + (row % 2) * 0.5 / cols) * cols + cols) % cols;
+        const col = Math.floor(vx);
+        const fx = vx - col;
+
+        const dyEdge = Math.min(fy, 1.0 - fy);
+        const dxEdge = Math.min(fx, 1.0 - fx) * 1.9;
+        const edgeDist = Math.min(dyEdge, dxEdge);
+        const isMortar = edgeDist < 0.042;
+
+        /* Per-stone mineral temperature shift (warm ochre vs cool limestone) + bedding strata */
+        const blkSeed = hash2D(row + 3, col + 17);
+        const blkTone = 0.87 + blkSeed * 0.24;
+        const warmShift = (hash2D(row + 19, col + 5) - 0.5) * 14;
+        const strata = Math.sin((fy * 3.14 + blkSeed * 4.0) * 3.0) * 0.035;
+        const rainStreak = smoothNoise2D(u * 16, v * 2, 16);
+        const lichen = (nMacro > 0.68 && nFine > 0.62) ? 0.14 : 0.0;
+
+        let mul = blkTone + (nMacro - 0.5) * 0.18 + (nFine - 0.5) * 0.10 + strata - (1.0 - rainStreak) * 0.06;
+        if (fy < 0.09) mul += 0.04; // Subtle dressed top highlight
+        if (fy > 0.91) mul -= 0.05; // Subtle lower mortar overhang shadow
+
+        let rr = br * mul + warmShift;
+        let gg = bgc * mul + warmShift * 0.45;
+        let bbv = bb * mul - warmShift * 0.65;
+
+        if (lichen > 0) {
+          rr = rr * (1 - lichen) + 108 * lichen;
+          gg = gg * (1 - lichen) + 116 * lichen;
+          bbv = bbv * (1 - lichen) + 74 * lichen;
+        }
+        if (isMortar) {
+          rr *= 0.64; gg *= 0.63; bbv *= 0.60;
         }
 
-        /* Crisp dressed top highlight & bottom mortar lip shadow */
-        g.fillStyle = 'rgba(255,250,238,0.08)';
-        g.fillRect(x + 2, y + 2, 108, 3);
-        g.fillStyle = 'rgba(20,14,8,0.09)';
-        g.fillRect(x + 2, y + rowH - 4, 108, 2.5);
-
-        g.strokeStyle = lineHex || 'rgba(72,56,36,0.32)';
-        g.lineWidth = 2.0;
-        g.strokeRect(x, y, 112, rowH);
+        const idx = (y * sz + x) * 4;
+        dst[idx]     = Math.max(0, Math.min(255, Math.round(rr)));
+        dst[idx + 1] = Math.max(0, Math.min(255, Math.round(gg)));
+        dst[idx + 2] = Math.max(0, Math.min(255, Math.round(bbv)));
+        dst[idx + 3] = 255;
       }
     }
-
-    /* Multi-octave mineral grain, lichen flecks & rain-wash weathering streaks */
-    for (let i = 0; i < 3400; i++) {
-      const px = (i * 223 + 17) % sz;
-      const py = (i * 359 + 41) % sz;
-      if (i % 19 === 0) {
-        g.fillStyle = 'rgba(84,96,62,0.065)'; // Subtle golden-olive stone lichen fleck
-        g.fillRect(px, py, 3, 2);
-      } else {
-        g.fillStyle = i % 3 === 0 ? 'rgba(255,250,238,0.065)' : 'rgba(30,20,12,0.065)';
-        g.fillRect(px, py, 2, 2);
-      }
-    }
-    for (let s = 0; s < 16; s++) {
-      const sx = (s * 37 + 11) % sz;
-      const grad = g.createLinearGradient(0, 0, 0, sz);
-      grad.addColorStop(0, 'rgba(30,24,18,0.085)');
-      grad.addColorStop(0.5, 'rgba(30,24,18,0.015)');
-      grad.addColorStop(1, 'rgba(38,48,26,0.055)');
-      g.fillStyle = grad;
-      g.fillRect(sx, 0, 14 + (s % 4) * 5, sz);
-    }
+    g.putImageData(img, 0, 0);
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX || 3, repeatY || 3);
+    tex.encoding = THREE.sRGBEncoding;
     const detail = getSharedAshlarDetailMaps(repeatX || 3, repeatY || 3);
     tex.userData = { isAshlar: true, normalMap: detail.normalMap, roughnessMap: detail.roughnessMap };
     return tex;
@@ -393,24 +431,24 @@
     const rg = rc.getContext('2d');
 
     bg.fillStyle = '#808080'; bg.fillRect(0, 0, sz, sz);
-    rg.fillStyle = '#a8a8a8'; rg.fillRect(0, 0, sz, sz);
+    rg.fillStyle = '#a4a4a4'; rg.fillRect(0, 0, sz, sz);
 
-    /* Standing-seam medieval sheet-lead ribs */
+    /* Standing-seam medieval sheet-lead ribs + oxidized mottled patina */
     for (let x = 0; x < sz; x += 24) {
       bg.fillStyle = '#f2f2f2'; bg.fillRect(x, 0, 3, sz);
-      bg.fillStyle = '#3c3c3c'; bg.fillRect(x + 3, 0, 2, sz);
-      rg.fillStyle = '#848484'; rg.fillRect(x, 0, 4, sz);
+      bg.fillStyle = '#3a3a3a'; bg.fillRect(x + 3, 0, 2, sz);
+      rg.fillStyle = '#787878'; rg.fillRect(x, 0, 4, sz);
     }
     for (let y = 0; y < sz; y += 64) {
-      bg.fillStyle = '#525252'; bg.fillRect(0, y, sz, 2);
+      bg.fillStyle = '#4c4c4c'; bg.fillRect(0, y, sz, 2);
     }
-    for (let i = 0; i < 650; i++) {
+    for (let i = 0; i < 850; i++) {
       const px = (i * 73) % sz, py = (i * 139) % sz;
-      rg.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(55,55,55,0.14)';
-      rg.fillRect(px, py, 6, 4);
+      rg.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(48,48,48,0.16)';
+      rg.fillRect(px, py, 7, 5);
     }
 
-    const normal = heightCanvasToNormalTexture(bc, 2.0, 6, 4);
+    const normal = heightCanvasToNormalTexture(bc, 2.2, 6, 4);
     const rough = new THREE.CanvasTexture(rc);
     rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(6, 4);
     _sharedLeadMaps = { normalMap: normal, roughnessMap: rough };
@@ -422,14 +460,25 @@
     const sz = 256;
     const c = document.createElement('canvas'); c.width = sz; c.height = sz;
     const g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, sz, sz);
-    for (let i = 0; i < 2400; i++) {
-      const x = (i * 97 + 11) % sz, y = (i * 151 + 29) % sz;
-      g.fillStyle = i % 3 === 0 ? 'rgba(225,240,195,0.20)' : 'rgba(54,74,40,0.18)';
-      g.fillRect(x, y, 4 + (i % 5), 4 + ((i * 3) % 5));
+    const img = g.createImageData(sz, sz);
+    const d = img.data;
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        const u = x / sz, v = y / sz;
+        const n = fbmTileable(u, v, 10);
+        const blade = smoothNoise2D(u * 64, v * 64, 64);
+        const m = 0.78 + n * 0.26 + (blade - 0.5) * 0.16;
+        const idx = (y * sz + x) * 4;
+        d[idx]     = Math.min(255, Math.round(236 * m));
+        d[idx + 1] = Math.min(255, Math.round(248 * m));
+        d[idx + 2] = Math.min(255, Math.round(218 * m));
+        d[idx + 3] = 255;
+      }
     }
+    g.putImageData(img, 0, 0);
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16);
+    tex.encoding = THREE.sRGBEncoding;
     _sharedGrassMap = tex;
     return tex;
   }
@@ -451,7 +500,7 @@
       }
       g.stroke();
     }
-    const normal = heightCanvasToNormalTexture(c, 1.4, 14, 14);
+    const normal = heightCanvasToNormalTexture(c, 1.5, 14, 14);
     _sharedWaterMaps = { normalMap: normal };
     return _sharedWaterMaps;
   }
@@ -468,7 +517,8 @@
     grad.addColorStop(0.55, 'rgba(235, 132, 34, 0.22)');
     grad.addColorStop(1.0, 'rgba(200, 90, 15, 0.0)');
     g.fillStyle = grad; g.fillRect(0, 0, sz, sz);
-    _sharedCandleHaloTex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    _sharedCandleHaloTex = tex;
     return _sharedCandleHaloTex;
   }
 
@@ -484,7 +534,8 @@
     grad.addColorStop(0.66, 'rgba(64, 128, 212, 0.35)');
     grad.addColorStop(1.0, 'rgba(40, 80, 140, 0.0)');
     g.fillStyle = grad; g.fillRect(0, 0, sz, sz);
-    _sharedFloorPoolTex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    _sharedFloorPoolTex = tex;
     return _sharedFloorPoolTex;
   }
 
@@ -518,46 +569,78 @@
     return _sharedParticleTex;
   }
 
-  /* Upgrade #1: World-Space Box UV Rescaler (Eliminates Stretched Masonry on All Boxes!) */
+  /* World-Space Box, Extrude (Roofs) & Cylinder/Lathe UV Rescaler */
   function applyWorldBoxUVs(mesh, mapTex) {
-    if (!mesh || !mesh.geometry || mesh.geometry.type !== 'BoxGeometry') return;
+    if (!mesh || !mesh.geometry) return;
     if (mesh.geometry.userData && mesh.geometry.userData._worldUVs) return;
-    if (!mapTex || mapTex.wrapS !== THREE.RepeatWrapping) return;
-    const p = mesh.geometry.parameters;
-    if (!p || !p.width || !p.height || !p.depth) return;
-    const uv = mesh.geometry.attributes.uv;
-    if (!uv || uv.count !== 24) return;
-    const tileMeters = 13.5;
-    const rx = (mapTex.repeat && mapTex.repeat.x) ? mapTex.repeat.x : 1;
-    const ry = (mapTex.repeat && mapTex.repeat.y) ? mapTex.repeat.y : 1;
-    const faceDims = [
-      [p.depth, p.height], [p.depth, p.height],
-      [p.width, p.depth],  [p.width, p.depth],
-      [p.width, p.height], [p.width, p.height]
-    ];
-    for (let f = 0; f < 6; f++) {
-      const su = faceDims[f][0] / (tileMeters * rx);
-      const sv = faceDims[f][1] / (tileMeters * ry);
-      for (let v = 0; v < 4; v++) {
-        const idx = f * 4 + v;
-        uv.setXY(idx, uv.getX(idx) * su, uv.getY(idx) * sv);
+    const geo = mesh.geometry;
+    const uv = geo.attributes.uv;
+    if (!uv) return;
+    const rx = (mapTex && mapTex.repeat && mapTex.repeat.x) ? mapTex.repeat.x : 1;
+    const ry = (mapTex && mapTex.repeat && mapTex.repeat.y) ? mapTex.repeat.y : 1;
+
+    if (geo.type === 'BoxGeometry' && mapTex && mapTex.wrapS === THREE.RepeatWrapping && uv.count === 24) {
+      const p = geo.parameters;
+      if (!p || !p.width || !p.height || !p.depth) return;
+      const tileMeters = 13.5;
+      const faceDims = [
+        [p.depth, p.height], [p.depth, p.height],
+        [p.width, p.depth],  [p.width, p.depth],
+        [p.width, p.height], [p.width, p.height]
+      ];
+      for (let f = 0; f < 6; f++) {
+        const su = faceDims[f][0] / (tileMeters * rx);
+        const sv = faceDims[f][1] / (tileMeters * ry);
+        for (let v = 0; v < 4; v++) {
+          const idx = f * 4 + v;
+          uv.setXY(idx, uv.getX(idx) * su, uv.getY(idx) * sv);
+        }
       }
+      uv.needsUpdate = true;
+      geo.userData = geo.userData || {};
+      geo.userData._worldUVs = true;
+    } else if (geo.type === 'ExtrudeGeometry') {
+      /* Normalize ExtrudeGeometry (pitched gable & lean-to roofs) to real-world meter scale */
+      const pos = geo.attributes.position;
+      const tileM = 12.0;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        uv.setXY(i, vx / (tileM * rx), (Math.abs(vz) + vy) / (tileM * ry));
+      }
+      uv.needsUpdate = true;
+      geo.userData = geo.userData || {};
+      geo.userData._worldUVs = true;
+    } else if (geo.type === 'CylinderGeometry' && mapTex && mapTex.wrapS === THREE.RepeatWrapping) {
+      const p = geo.parameters;
+      if (!p || !p.height) return;
+      const rAvg = ((p.radiusTop || 1) + (p.radiusBottom || 1)) * 0.5;
+      const circ = Math.max(2.0, Math.PI * 2 * rAvg);
+      const su = circ / (13.5 * rx);
+      const sv = p.height / (13.5 * ry);
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+      }
+      uv.needsUpdate = true;
+      geo.userData = geo.userData || {};
+      geo.userData._worldUVs = true;
     }
-    uv.needsUpdate = true;
-    mesh.geometry.userData = mesh.geometry.userData || {};
-    mesh.geometry.userData._worldUVs = true;
   }
 
-  /* Upgrade #2 + Winter Snow: Safe Three.js r128 Shader Hook (Ground Damp + Upward Snow Dusting) */
+  /* Shelter-Aware Architectural Shader Hook: Macro Weathering, Ground Damp,
+     Exterior Rain Wetness, Snow & Subtle Dressed-Stone Edge-Bevel/Cavity Relief */
   function injectArchitecturalShader(material, sharedUniforms, allowDamp, allowSnow) {
     if (!material || !sharedUniforms || material.userData._pilgrimShader) return;
     material.userData._pilgrimShader = true;
     material.customProgramCacheKey = function () {
-      return 'pilgrim-pbr-' + (allowDamp ? 'd' : '0') + (allowSnow ? 's' : '0');
+      return 'pilgrim-pbr3-' + (allowDamp ? 'd' : '0') + (allowSnow ? 's' : '0');
     };
     material.onBeforeCompile = function (shader) {
       shader.uniforms.uSnowAmount = sharedUniforms.uSnowAmount;
+      shader.uniforms.uWetness    = sharedUniforms.uWetness;
       shader.uniforms.uSeasonTint = sharedUniforms.uSeasonTint;
+      shader.uniforms.uHasShelter = sharedUniforms.uHasShelter;
+      shader.uniforms.uShelterMin = sharedUniforms.uShelterMin;
+      shader.uniforms.uShelterMax = sharedUniforms.uShelterMax;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', [
           '#include <common>',
@@ -576,17 +659,26 @@
         'float pMacro2 = sin(vPilgrimWorldPos.x * 0.47 - vPilgrimWorldPos.z * 0.41 + vPilgrimWorldPos.y * 0.33);',
         'float pStreak = sin(vPilgrimWorldPos.x * 0.85 + vPilgrimWorldPos.z * 0.85) * 0.5 + 0.5;',
         'float pWeather = 1.0 + pMacro1 * 0.085 + pMacro2 * 0.038 - pStreak * 0.045;',
-        'diffuseColor.rgb *= uSeasonTint * pWeather;'
+        '/* Upgrade #5: Cavity darkening under overhangs/eaves + subtle dressed stone rim highlight */',
+        'float pSoffit = smoothstep(-0.08, -0.55, vPilgrimWorldNorm.y);',
+        'float pCoping = smoothstep(0.62, 0.96, vPilgrimWorldNorm.y) * smoothstep(2.0, 14.0, vPilgrimWorldPos.y);',
+        'diffuseColor.rgb *= uSeasonTint * pWeather * (1.0 - pSoffit * 0.28 + pCoping * 0.08);',
+        'float pInXZ = step(uShelterMin.x, vPilgrimWorldPos.x) * step(vPilgrimWorldPos.x, uShelterMax.x) * step(uShelterMin.z, vPilgrimWorldPos.z) * step(vPilgrimWorldPos.z, uShelterMax.z);',
+        'float pExposed = 1.0 - (uHasShelter * pInXZ * step(vPilgrimWorldPos.y, uShelterMin.y));'
       ];
       if (allowDamp) {
         fragSnippet.push(
           'float pDamp = (1.0 - smoothstep(0.0, 2.9, vPilgrimWorldPos.y)) * step(-0.6, vPilgrimWorldPos.y);',
-          'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.71, 0.60), pDamp * 0.46);'
+          'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.64, 0.70, 0.58), pDamp * 0.48);',
+          'diffuseColor.rgb *= (1.0 - uWetness * pExposed * 0.25);'
         );
+      } else {
+        fragSnippet.push('diffuseColor.rgb *= (1.0 - uWetness * 0.22);');
       }
       if (allowSnow) {
+        const snowExp = allowDamp ? 'pExposed' : '1.0';
         fragSnippet.push(
-          'float pSnow = smoothstep(0.40, 0.82, vPilgrimWorldNorm.y) * smoothstep(-1.0, 1.2, vPilgrimWorldPos.y) * uSnowAmount;',
+          'float pSnow = smoothstep(0.40, 0.82, vPilgrimWorldNorm.y) * smoothstep(-1.0, 1.2, vPilgrimWorldPos.y) * uSnowAmount * ' + snowExp + ';',
           'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.99), pSnow * 0.86);'
         );
       }
@@ -594,16 +686,70 @@
         .replace('#include <common>', [
           '#include <common>',
           'uniform float uSnowAmount;',
+          'uniform float uWetness;',
           'uniform vec3 uSeasonTint;',
+          'uniform float uHasShelter;',
+          'uniform vec3 uShelterMin;',
+          'uniform vec3 uShelterMax;',
           'varying vec3 vPilgrimWorldPos;',
           'varying vec3 vPilgrimWorldNorm;'
         ].join('\n'))
-        .replace('#include <map_fragment>', fragSnippet.join('\n'));
+        .replace('#include <map_fragment>', fragSnippet.join('\n'))
+        .replace('#include <roughnessmap_fragment>', [
+          '#include <roughnessmap_fragment>',
+          'float pWetExp = ' + (allowDamp ? 'pExposed' : '1.0') + ';',
+          'roughnessFactor = mix(roughnessFactor, max(0.18, roughnessFactor * 0.46), uWetness * pWetExp);'
+        ].join('\n'));
     };
     material.needsUpdate = true;
   }
 
-  /* Procedural 3-Stop Atmospheric Sky Dome (ShaderMaterial — crisp horizon haze + sun glow) */
+  /* Upgrade #4: Multi-Scale World-Space Meadow & Hillside Terrain Shader */
+  function injectTerrainShader(material, sharedUniforms) {
+    if (!material || !sharedUniforms || material.userData._pilgrimTerrain) return;
+    material.userData._pilgrimTerrain = true;
+    material.customProgramCacheKey = function () { return 'pilgrim-terrain-v1'; };
+    material.onBeforeCompile = function (shader) {
+      shader.uniforms.uSnowAmount = sharedUniforms.uSnowAmount;
+      shader.uniforms.uWetness    = sharedUniforms.uWetness;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTerrWorldPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTerrWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', [
+          '#include <common>',
+          'uniform float uSnowAmount;',
+          'uniform float uWetness;',
+          'varying vec3 vTerrWorldPos;',
+          'float tHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+          'float tNoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(tHash(i),tHash(i+vec2(1.0,0.0)),f.x), mix(tHash(i+vec2(0.0,1.0)),tHash(i+vec2(1.0,1.0)),f.x), f.y); }'
+        ].join('\n'))
+        .replace('#include <map_fragment>', [
+          '#include <map_fragment>',
+          'vec2 tp = vTerrWorldPos.xz;',
+          'float tn1 = tNoise(tp * 0.022);',
+          'float tn2 = tNoise(tp * 0.095 + 7.3);',
+          'float tn3 = tNoise(tp * 0.38 - 3.1);',
+          'vec3 cloverCol = diffuseColor.rgb * vec3(1.12, 1.18, 0.94);',
+          'vec3 dryTurf   = diffuseColor.rgb * vec3(1.14, 1.02, 0.78);',
+          'vec3 dampMoss  = diffuseColor.rgb * vec3(0.72, 0.80, 0.66);',
+          'vec3 turf = mix(diffuseColor.rgb, cloverCol, smoothstep(0.42, 0.78, tn1) * 0.55);',
+          'turf = mix(turf, dryTurf, smoothstep(0.55, 0.85, tn2) * 0.35);',
+          'turf = mix(turf, dampMoss, smoothstep(0.25, 0.65, 1.0 - tn1) * 0.35);',
+          'turf *= (0.90 + tn3 * 0.20) * (1.0 - uWetness * 0.20);',
+          'float snowPatch = smoothstep(0.22, 0.78, tn1 * 0.6 + tn2 * 0.4) * uSnowAmount;',
+          'diffuseColor.rgb = mix(turf, vec3(0.84, 0.88, 0.93), snowPatch * 0.72);'
+        ].join('\n'))
+        .replace('#include <roughnessmap_fragment>', [
+          '#include <roughnessmap_fragment>',
+          'roughnessFactor = mix(roughnessFactor, 0.42, uWetness * 0.65);'
+        ].join('\n'));
+    };
+    material.needsUpdate = true;
+  }
+
+  /* Upgrade #2: Physical Atmospheric Sky Dome Shader (Rayleigh/Mie Haze, Solar Disc,
+     Analytic Crescent Moon, Twinkling Stars & Lit Drifting Clouds — ZERO Floating Spheres) */
   function createAtmosphericSkyDome() {
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -614,10 +760,15 @@
         uMidColor:     { value: new THREE.Color(0xaec8df) },
         uHorizonColor: { value: new THREE.Color(0xe6dfd0) },
         uSunDir:       { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
+        uMoonDir:      { value: new THREE.Vector3(-0.55, 0.52, -0.58).normalize() },
         uSunGlowColor: { value: new THREE.Color(0xfff1cf) },
         uSunGlowAmt:   { value: 0.42 },
+        uSunVis:       { value: 1.0 },
+        uMoonVis:      { value: 0.0 },
+        uStarAmt:      { value: 0.0 },
         uCloudColor:   { value: new THREE.Color(0xf7f4ec) },
         uCloudAmt:     { value: 0.36 },
+        uLinearOut:    { value: 1.0 },
         uTime:         { value: 0.0 }
       },
       vertexShader: [
@@ -632,10 +783,15 @@
         'uniform vec3 uMidColor;',
         'uniform vec3 uHorizonColor;',
         'uniform vec3 uSunDir;',
+        'uniform vec3 uMoonDir;',
         'uniform vec3 uSunGlowColor;',
         'uniform float uSunGlowAmt;',
+        'uniform float uSunVis;',
+        'uniform float uMoonVis;',
+        'uniform float uStarAmt;',
         'uniform vec3 uCloudColor;',
         'uniform float uCloudAmt;',
+        'uniform float uLinearOut;',
         'uniform float uTime;',
         'varying vec3 vDir;',
         'float cHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
@@ -649,21 +805,58 @@
         '  float h = clamp(d.y, 0.0, 1.0);',
         '  vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));',
         '  col = mix(col, uTopColor, smoothstep(0.20, 0.85, h));',
-        '  float sunDot = max(dot(d, normalize(uSunDir)), 0.0);',
-        '  float glow = pow(sunDot, 10.0) * 0.45 + pow(sunDot, 96.0) * 0.75;',
-        '  col += uSunGlowColor * glow * uSunGlowAmt;',
-        '  if (d.y > 0.04 && uCloudAmt > 0.01) {',
+        '  /* Mie forward scattering & crisp physical solar disc */',
+        '  vec3 sDir = normalize(uSunDir);',
+        '  float sunDot = max(dot(d, sDir), 0.0);',
+        '  float mieGlow = pow(sunDot, 8.0) * 0.36 + pow(sunDot, 72.0) * 0.65;',
+        '  col += uSunGlowColor * mieGlow * uSunGlowAmt;',
+        '  if (uSunVis > 0.01) {',
+        '    float sunDisc = smoothstep(0.9982, 0.9994, sunDot);',
+        '    col += uSunGlowColor * sunDisc * 2.1 * uSunVis;',
+        '  }',
+        '  /* Analytic crescent moon with lunar halo & subtle earthshine */',
+        '  if (uMoonVis > 0.01) {',
+        '    vec3 mDir = normalize(uMoonDir);',
+        '    float mDot = max(dot(d, mDir), 0.0);',
+        '    vec3 mRight = normalize(cross(vec3(0.0, 1.0, 0.0), mDir));',
+        '    vec3 mUp = cross(mDir, mRight);',
+        '    vec2 mUV = vec2(dot(d - mDir, mRight), dot(d - mDir, mUp));',
+        '    float rMain = length(mUV);',
+        '    float disc = 1.0 - smoothstep(0.028, 0.032, rMain);',
+        '    float cut = 1.0 - smoothstep(0.025, 0.029, length(mUV - vec2(0.012, 0.005)));',
+        '    float crescent = clamp(disc - cut * 0.86, 0.0, 1.0);',
+        '    float mHalo = pow(mDot, 22.0) * 0.24 + pow(mDot, 180.0) * 0.38;',
+        '    col += vec3(0.76, 0.84, 0.98) * mHalo * uMoonVis;',
+        '    col += vec3(1.25, 1.22, 1.10) * crescent * uMoonVis;',
+        '  }',
+        '  /* Multi-layer sharp twinkling procedural starfield at Vespers & Compline */',
+        '  if (uStarAmt > 0.01 && d.y > 0.05) {',
+        '    vec2 suv = (d.xz / (d.y + 0.35)) * 115.0;',
+        '    vec2 cid = floor(suv);',
+        '    vec2 cf = fract(suv) - 0.5;',
+        '    float rnd = cHash(cid);',
+        '    if (rnd > 0.982) {',
+        '      float dist = length(cf - (vec2(cHash(cid + 1.7), cHash(cid + 5.3)) - 0.5) * 0.55);',
+        '      float tw = 0.65 + 0.35 * sin(uTime * 2.4 + rnd * 90.0);',
+        '      float star = smoothstep(0.14, 0.02, dist) * tw * smoothstep(0.05, 0.28, d.y);',
+        '      col += vec3(1.15, 1.08, 0.92) * star * uStarAmt;',
+        '    }',
+        '  }',
+        '  /* Multi-octave sunlit drifting clouds */',
+        '  if (d.y > 0.03 && uCloudAmt > 0.01) {',
         '    vec2 cuv = (d.xz / (d.y + 0.22)) * 1.45 + vec2(uTime * 0.014, uTime * 0.006);',
-        '    float n = cNoise(cuv) * 0.55 + cNoise(cuv * 2.15 + 4.2) * 0.30 + cNoise(cuv * 4.5 - 1.7) * 0.15;',
-        '    float mask = smoothstep(0.49, 0.78, n) * smoothstep(0.04, 0.22, d.y) * smoothstep(0.95, 0.42, d.y);',
-        '    vec3 clCol = mix(uCloudColor, uSunGlowColor, pow(sunDot, 4.0) * 0.38);',
+        '    float n = cNoise(cuv) * 0.52 + cNoise(cuv * 2.15 + 4.2) * 0.30 + cNoise(cuv * 4.5 - 1.7) * 0.12 + cNoise(cuv * 8.8 + 1.1) * 0.06;',
+        '    float mask = smoothstep(0.48, 0.78, n) * smoothstep(0.03, 0.22, d.y) * smoothstep(0.95, 0.42, d.y);',
+        '    float rim = smoothstep(0.48, 0.64, n) * (1.0 - smoothstep(0.64, 0.82, n));',
+        '    vec3 clCol = mix(uCloudColor * 0.86, uSunGlowColor * 1.12, pow(sunDot, 3.0) * 0.42 + rim * 0.28);',
         '    col = mix(col, clCol, mask * uCloudAmt);',
         '  }',
+        '  if (uLinearOut > 0.5) col = pow(max(col, vec3(0.0)), vec3(2.2));',
         '  gl_FragColor = vec4(col, 1.0);',
         '}'
       ].join('\n')
     });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 16), skyMat);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(520, 28, 18), skyMat);
     mesh.frustumCulled = false;
     return { mesh: mesh, material: skyMat };
   }
@@ -688,6 +881,8 @@
         dome.material.uniforms.uSunDir.value.set(cfg.sPos[0], cfg.sPos[1], cfg.sPos[2]).normalize();
         dome.material.uniforms.uSunGlowColor.value.setHex(cfg.sunGlow);
         dome.material.uniforms.uSunGlowAmt.value = cfg.sunGlowAmt;
+        dome.material.uniforms.uSunVis.value = cfg.sunV ? 1.0 : 0.0;
+        dome.material.uniforms.uLinearOut.value = 0.0; // PMREM expects sRGB scene sky
         envScene.add(dome.mesh);
         const gDisc = new THREE.Mesh(
           new THREE.SphereGeometry(480, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
@@ -725,30 +920,63 @@
     whitby: 'rubble', standrews: 'rubble', glasgow: 'rubble', stmachar: 'rubble', hexham: 'rubble'
   };
 
-  /* Painted Alpha-Tested Branch-Card Organic Tree (Replaces Faceted Polygon Blobs) */
-  function createBranchCardTree(x, z, scale, trunkMat, leafCardMat, blossomCardMat) {
+  /* Unroofed ruins & open-air shrines where rain/snow fall directly into the nave */
+  const UNSEALED_OPEN_IDS = new Set([
+    'lindisfarne', 'glastonbury', 'standrews', 'burystedmunds', 'whitby', 'bardsey', 'aylesford'
+  ]);
+
+  /* Upgrade #4: Volumetric Normal-Smoothed Organic Crown Geometry (Lush from Aerial & Ground!) */
+  let _sharedCrownGeo = null;
+  function getVolumetricCrownGeo() {
+    if (_sharedCrownGeo) return _sharedCrownGeo;
+    const g = new THREE.IcosahedronGeometry(1.0, 2);
+    const pos = g.attributes.position;
+    const norm = g.attributes.normal;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const bump = 1.0 + Math.sin(v.x * 5.2 + v.y * 3.7) * 0.10 + Math.cos(v.z * 5.8 - v.y * 4.1) * 0.09;
+      v.multiplyScalar(bump);
+      v.y *= 0.84; // Natural broad oak/yew canopy silhouette
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    /* Blend local normal with smooth radial sphere normal so lighting wraps softly like foliage */
+    const nVec = new THREE.Vector3(), radVec = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      radVec.fromBufferAttribute(pos, i).normalize();
+      nVec.fromBufferAttribute(norm, i).lerp(radVec, 0.78).normalize();
+      norm.setXYZ(i, nVec.x, nVec.y, nVec.z);
+    }
+    norm.needsUpdate = true;
+    _sharedCrownGeo = g;
+    return _sharedCrownGeo;
+  }
+
+  function createBranchCardTree(x, z, scale, trunkMat, leafMat, blossomMat) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     const s = scale || 1.0;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.50 * s, 4.4 * s, 7), trunkMat);
-    trunk.position.y = 2.2 * s; trunk.castShadow = true; g.add(trunk);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * s, 0.52 * s, 4.3 * s, 7), trunkMat);
+    trunk.position.y = 2.15 * s; trunk.castShadow = true; trunk.receiveShadow = true; g.add(trunk);
 
-    const cardGeo = new THREE.PlaneGeometry(5.6 * s, 5.4 * s);
-    const layers = [
-      [0, 5.6, 0, 0.0, 1.0],
-      [0, 5.6, 0, Math.PI / 3, 1.0],
-      [0, 5.6, 0, (2 * Math.PI) / 3, 1.0],
-      [0, 7.6, 0, Math.PI / 6, 0.78],
-      [0, 7.6, 0, (4 * Math.PI) / 6, 0.78]
+    const puffGeo = getVolumetricCrownGeo();
+    const lobes = [
+      [0.0,  5.6,  0.0, 2.7],
+      [-1.5, 4.9,  1.1, 2.0],
+      [1.6,  5.0, -0.9, 2.1],
+      [-0.8, 5.2, -1.4, 1.9],
+      [0.9,  6.7,  0.6, 1.85],
+      [-0.4, 7.1, -0.3, 1.6]
     ];
-    layers.forEach(function (l, idx) {
-      const mUse = (idx >= 3 && blossomCardMat) ? blossomCardMat : leafCardMat;
-      const card = new THREE.Mesh(cardGeo, mUse);
-      card.position.set(l[0] * s, l[1] * s, l[2] * s);
-      card.rotation.y = l[3];
-      card.scale.set(l[4], l[4], 1);
-      card.castShadow = true;
-      g.add(card);
+    lobes.forEach(function (l, idx) {
+      const mUse = (idx >= 4 && blossomMat) ? blossomMat : leafMat;
+      const puff = new THREE.Mesh(puffGeo, mUse);
+      puff.position.set(l[0] * s, l[1] * s, l[2] * s);
+      puff.scale.setScalar(l[3] * s);
+      puff.rotation.y = idx * 1.15;
+      puff.castShadow = true; puff.receiveShadow = true;
+      g.add(puff);
     });
     return g;
   }
@@ -841,27 +1069,27 @@
         existingBlobs.push(obj);
       }
     });
-    const cardGeoShared = new THREE.PlaneGeometry(1, 1);
+    const crownGeoShared = getVolumetricCrownGeo();
     existingBlobs.forEach(function (blob) {
       if (!blob.parent || blob.userData._clustered) return;
       blob.userData._clustered = true;
       const r = (blob.geometry.parameters && blob.geometry.parameters.radius) ? blob.geometry.parameters.radius : 3.2;
       const cMat = new THREE.MeshStandardMaterial({
-        map: leafTex, color: blob.material ? blob.material.color.clone() : new THREE.Color(0x355330),
-        alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88
+        map: leafTex, bumpMap: leafTex, bumpScale: 0.22,
+        color: blob.material ? blob.material.color.clone() : new THREE.Color(0x355330),
+        roughness: 0.90, metalness: 0.02
       });
       if (seasonCtx && seasonCtx.foliageMats) {
         seasonCtx.foliageMats.push({ mat: cMat, baseColor: cMat.color.clone(), isBlossom: false });
       }
-      blob.visible = false; // Replace blocky polygon blob cleanly with layered painted cards!
-      [0, Math.PI / 3, (2 * Math.PI) / 3].forEach(function (ang) {
-        const card = new THREE.Mesh(cardGeoShared, cMat);
-        card.position.copy(blob.position);
-        card.rotation.y = ang;
-        card.scale.set(r * 2.5, r * 2.4, 1);
-        card.castShadow = true;
-        card.userData._clustered = true;
-        blob.parent.add(card);
+      blob.visible = false;
+      [[0,0,0,1.0],[-0.48,-0.16,0.36,0.72],[0.50,-0.14,-0.32,0.70],[0.10,0.42,0.14,0.64]].forEach(function (o) {
+        const puff = new THREE.Mesh(crownGeoShared, cMat);
+        puff.position.set(blob.position.x + r * o[0], blob.position.y + r * o[1], blob.position.z + r * o[2]);
+        puff.scale.setScalar(r * o[3]);
+        puff.castShadow = true; puff.receiveShadow = true;
+        puff.userData._clustered = true;
+        blob.parent.add(puff);
       });
     });
 
@@ -906,6 +1134,28 @@
       if (seasonCtx && seasonCtx.floorPools) seasonCtx.floorPools.push(poolMat);
     }
 
+    /* 4b. Universal Phase- & Weather-Synced Interior Sun Shafts (Standing Churches Only) */
+    if (seasonCtx) {
+      seasonCtx.archetype = archetype;
+      seasonCtx.isOpenRuin = UNSEALED_OPEN_IDS.has(shrineId);
+      if (!seasonCtx.isOpenRuin) {
+        const shaftMat = new THREE.MeshBasicMaterial({
+          color: 0xffe49e, transparent: true, opacity: 0.0,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        seasonCtx.sunShaftMats.push(shaftMat);
+        const shaftCount = Math.min(3, Math.max(2, Math.floor(spanX / 36)));
+        for (let s = 0; s < shaftCount; s++) {
+          const sx = box.min.x + spanX * (0.30 + (0.44 * s) / Math.max(1, shaftCount - 1));
+          const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 4.2, Math.min(32, maxY * 0.65), 12, 1, true), shaftMat);
+          beam.position.set(sx, Math.min(13, maxY * 0.30), (s - 1) * 2.0);
+          beam.rotation.z = 1.08;
+          bodyGroup.add(beam);
+          seasonCtx.sunShaftMeshes.push(beam);
+        }
+      }
+    }
+
     /* 5. Archetype-Specific Semi-Realistic Surroundings */
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x26282b, roughness: 0.5, metalness: 0.72 });
     const lanternGlassMat = new THREE.MeshStandardMaterial({
@@ -915,10 +1165,10 @@
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.94 });
     const leafCardMat = new THREE.MeshStandardMaterial({
-      map: leafTex, color: 0x365430, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88
+      map: leafTex, bumpMap: leafTex, bumpScale: 0.22, color: 0x365430, roughness: 0.90, metalness: 0.02
     });
     const blossomCardMat = new THREE.MeshStandardMaterial({
-      map: leafTex, color: 0x43683b, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86
+      map: leafTex, bumpMap: leafTex, bumpScale: 0.20, color: 0x43683b, roughness: 0.88, metalness: 0.02
     });
     if (seasonCtx && seasonCtx.foliageMats) {
       seasonCtx.foliageMats.push({ mat: leafCardMat, baseColor: leafCardMat.color.clone(), isBlossom: false });
@@ -1136,21 +1386,56 @@
     }
   ];
 
+  /* Shelter-Aware Rain Streak System (Single Draw Call via LineSegments) */
+  function createRainStreaks(rootScene) {
+    const count = 360;
+    const pos = new Float32Array(count * 6);
+    const spd = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const rx = (Math.random() - 0.5) * 240;
+      const ry = Math.random() * 90 + 4;
+      const rz = (Math.random() - 0.5) * 240;
+      pos[i * 6]     = rx; pos[i * 6 + 1] = ry;       pos[i * 6 + 2] = rz;
+      pos[i * 6 + 3] = rx - 0.35; pos[i * 6 + 4] = ry - 2.6; pos[i * 6 + 5] = rz - 0.25;
+      spd[i] = 1.45 + Math.random() * 0.75;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.LineBasicMaterial({ color: 0xc8daf0, transparent: true, opacity: 0.0, depthWrite: false });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.frustumCulled = false;
+    lines.visible = false;
+    rootScene.add(lines);
+    return { lines: lines, geo: geo, mat: mat, pos: pos, spd: spd, count: count };
+  }
+
   function createSeasonContext(rootScene) {
     return {
       uniforms: {
         uSnowAmount: { value: 0.0 },
-        uSeasonTint: { value: new THREE.Color(1.02, 1.00, 0.96) }
+        uWetness:    { value: 0.0 },
+        uSeasonTint: { value: new THREE.Color(1.02, 1.00, 0.96) },
+        uHasShelter: { value: 0.0 },
+        uShelterMin: { value: new THREE.Vector3(0, 0, 0) },
+        uShelterMax: { value: new THREE.Vector3(0, 0, 0) }
       },
       grassMats: [],
       foliageMats: [],
       floorPools: [],
+      sunShaftMats: [],
+      sunShaftMeshes: [],
       lanternHalos: [],
       lanternGlassMats: [],
       townMats: [],
       foamRing: null,
       birdFlock: null,
+      isOpenRuin: false,
+      archetype: 'close',
+      weatherMode: 'auto',
+      effectiveWeather: 'clear',
+      baseFogDensity: 0.0012,
       particles: createSeasonParticles(rootScene),
+      rain: createRainStreaks(rootScene),
       targetProgress: 1.0,  // Default Summer
       currentProgress: 1.0
     };
@@ -1227,11 +1512,50 @@
       skyDomeObj.material.uniforms.uTime.value = t;
     }
 
-    /* Animate seasonal drift particles */
+    /* Resolve effective weather from manual mode or season ('auto': autumn mist, coastal mist, spring shower) */
+    let effW = ctx.weatherMode || 'auto';
+    if (effW === 'auto') {
+      if (p >= 1.65 && p <= 2.55) effW = 'mist';
+      else if (ctx.archetype === 'coastal' && (p >= 2.55 || p < 0.35)) effW = 'mist';
+      else effW = 'clear';
+    }
+    ctx.effectiveWeather = effW;
+    const targetWet = effW === 'rain' ? 0.92 : (effW === 'mist' ? 0.34 : 0.0);
+    ctx.uniforms.uWetness.value += (targetWet - ctx.uniforms.uWetness.value) * 0.08;
+
+    /* Modulate interior volumetric sun shafts (active Lauds/Sext/early Vespers when clear; off at night or rain/mist) */
+    const shaftTarget = (effW === 'rain' || effW === 'mist' || isNight) ? 0.0
+      : (phase === 'dawn' ? 0.11 : (phase === 'day' ? 0.085 : 0.04));
+    for (let i = 0; i < ctx.sunShaftMats.length; i++) {
+      ctx.sunShaftMats[i].opacity = shaftTarget;
+      ctx.sunShaftMats[i].color.setHex(phase === 'dawn' ? 0xffd28a : (isDusk ? 0xff9b62 : 0xffe8b0));
+    }
+    for (let i = 0; i < ctx.sunShaftMeshes.length; i++) {
+      ctx.sunShaftMeshes[i].visible = shaftTarget > 0.005;
+    }
+
+    /* Modulate scene fog & sky clouds for Mist / Rain */
+    if (skyDomeObj && skyDomeObj.sceneRef && skyDomeObj.sceneRef.fog) {
+      const fogMult = effW === 'mist' ? 2.55 : (effW === 'rain' ? 1.85 : 1.0);
+      const coastBoost = (ctx.archetype === 'coastal' && effW !== 'clear') ? 1.25 : 1.0;
+      const desiredFog = ctx.baseFogDensity * fogMult * coastBoost;
+      skyDomeObj.sceneRef.fog.density += (desiredFog - skyDomeObj.sceneRef.fog.density) * 0.06;
+    }
+    if (skyDomeObj && skyDomeObj.material && skyDomeObj.material.uniforms && skyDomeObj.material.uniforms.uCloudAmt) {
+      const targetCloud = effW === 'rain' ? 0.82 : (effW === 'mist' ? 0.68 : (isNight ? 0.24 : 0.38));
+      skyDomeObj.material.uniforms.uCloudAmt.value += (targetCloud - skyDomeObj.material.uniforms.uCloudAmt.value) * 0.05;
+    }
+
+    /* Shelter bounds for clipping snow & rain outside intact roofed interiors */
+    const hasSh = ctx.uniforms.uHasShelter.value > 0.5;
+    const sMin = ctx.uniforms.uShelterMin.value;
+    const sMax = ctx.uniforms.uShelterMax.value;
+
+    /* Animate seasonal drift particles (petals / pollen / leaves / snow) */
     const pt = ctx.particles;
     if (pt) {
       pt.mat.color.copy(a.pColor).lerp(b.pColor, f);
-      pt.mat.opacity = a.pOp + (b.pOp - a.pOp) * f;
+      pt.mat.opacity = (a.pOp + (b.pOp - a.pOp) * f) * (effW === 'rain' ? 0.35 : 1.0);
       pt.mat.size = a.pSize + (b.pSize - a.pSize) * f;
       const spd = a.pSpeedY + (b.pSpeedY - a.pSpeedY) * f;
       const pos = pt.pos, vel = pt.vel;
@@ -1240,9 +1564,42 @@
         pos[ix]     += vel[ix] + Math.sin(t * 0.9 + i) * 0.045;
         pos[ix + 1] += vel[ix + 1] * spd;
         pos[ix + 2] += vel[ix + 2] + Math.cos(t * 0.7 + i) * 0.045;
-        if (pos[ix + 1] < 0.6) pos[ix + 1] = 86 + (i % 12);
+        const hitRoof = hasSh && pos[ix + 1] < sMax.y && pos[ix] > sMin.x && pos[ix] < sMax.x && pos[ix + 2] > sMin.z && pos[ix + 2] < sMax.z;
+        if (pos[ix + 1] < 0.6 || hitRoof) {
+          pos[ix + 1] = 86 + (i % 12);
+          if (hitRoof) {
+            pos[ix] = (Math.random() - 0.5) * 260;
+            pos[ix + 2] = (Math.random() - 0.5) * 260;
+          }
+        }
       }
       pt.geo.attributes.position.needsUpdate = true;
+    }
+
+    /* Animate shelter-aware rain streaks */
+    const rn = ctx.rain;
+    if (rn) {
+      const showRain = effW === 'rain';
+      rn.lines.visible = showRain;
+      if (showRain) {
+        rn.mat.opacity = isNight ? 0.32 : 0.46;
+        const rPos = rn.pos;
+        for (let i = 0; i < rn.count; i++) {
+          const b6 = i * 6;
+          const dy = rn.spd[i];
+          rPos[b6]     -= 0.14; rPos[b6 + 1] -= dy; rPos[b6 + 2] -= 0.09;
+          rPos[b6 + 3] -= 0.14; rPos[b6 + 4] -= dy; rPos[b6 + 5] -= 0.09;
+          const hitRoof = hasSh && rPos[b6 + 4] < sMax.y && rPos[b6] > sMin.x && rPos[b6] < sMax.x && rPos[b6 + 2] > sMin.z && rPos[b6 + 2] < sMax.z;
+          if (rPos[b6 + 4] < 0.4 || hitRoof) {
+            const nx = (Math.random() - 0.5) * 230;
+            const ny = 82 + Math.random() * 18;
+            const nz = (Math.random() - 0.5) * 230;
+            rPos[b6]     = nx;        rPos[b6 + 1] = ny;       rPos[b6 + 2] = nz;
+            rPos[b6 + 3] = nx - 0.35; rPos[b6 + 4] = ny - 2.6; rPos[b6 + 5] = nz - 0.25;
+          }
+        }
+        rn.geo.attributes.position.needsUpdate = true;
+      }
     }
 
     /* Scroll animated water normal ripples */
@@ -1252,7 +1609,41 @@
     }
   }
 
-  /* Upgrade all MeshStandardMaterials + World Box UVs + Emissive-Masked Glass + Regional Normals */
+  /* Optional Opt-In External CC0 PBR Pack Auto-Upgrader (Zero 404s unless window.PILGRIM_PBR_BASE_URL is set) */
+  const _extPbrCache = {};
+  function tryApplyExternalPbr(mat, family, repeatX, repeatY) {
+    const base = global.PILGRIM_PBR_BASE_URL;
+    if (!base || !THREE.TextureLoader) return;
+    const key = family + ':' + repeatX + 'x' + repeatY;
+    if (!_extPbrCache[key]) {
+      const loader = new THREE.TextureLoader();
+      const loadMap = function (suffix, isColor) {
+        const t = loader.load(base + family + '_' + suffix + '.webp', function () {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(repeatX || 3, repeatY || 3);
+          if (isColor) t.encoding = THREE.sRGBEncoding;
+          t.needsUpdate = true;
+        });
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeatX || 3, repeatY || 3);
+        if (isColor) t.encoding = THREE.sRGBEncoding;
+        return t;
+      };
+      _extPbrCache[key] = {
+        map: loadMap('color', true),
+        normalMap: loadMap('normal', false),
+        roughnessMap: loadMap('roughness', false)
+      };
+    }
+    const pack = _extPbrCache[key];
+    mat.map = pack.map;
+    mat.normalMap = pack.normalMap;
+    mat.roughnessMap = pack.roughnessMap;
+    mat.needsUpdate = true;
+  }
+
+  /* Upgrade all MeshStandardMaterials + sRGB Encoding + World Box/Extrude/Cylinder UVs +
+     DoubleSide Shadow Seam-Blocking + Recessed Glass Normals + Terrain Shader */
   function enhanceSceneMaterials(rootScene, renderer, stainedGlassOut, seasonCtx, shrineId) {
     const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
       ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
@@ -1268,19 +1659,28 @@
       if (!obj.isMesh || !obj.material) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
 
-      /* World-Space Box UVs on every BoxGeometry with repeating masonry/roof textures */
-      if (obj.geometry && obj.geometry.type === 'BoxGeometry' && mats[0] && mats[0].map) {
-        applyWorldBoxUVs(obj, mats[0].map);
+      /* World-Space UVs across BoxGeometry, ExtrudeGeometry (Roofs) & CylinderGeometry */
+      if (obj.geometry && mats[0]) {
+        const refTex = mats[0].map || mats[0].normalMap || (mats[0].metalness >= 0.2 ? leadMaps.normalMap : null);
+        if (obj.geometry.type === 'BoxGeometry' || obj.geometry.type === 'ExtrudeGeometry' || obj.geometry.type === 'CylinderGeometry') {
+          applyWorldBoxUVs(obj, refTex);
+        }
       }
 
       mats.forEach(function (m) {
         if (!m || seen.has(m)) return;
         seen.add(m);
 
-        if (m.map && m.map.isTexture) m.map.anisotropy = maxAniso;
+        if (m.map && m.map.isTexture) {
+          m.map.anisotropy = maxAniso;
+          m.map.encoding = THREE.sRGBEncoding;
+        }
+        if (m.emissiveMap && m.emissiveMap.isTexture) {
+          m.emissiveMap.encoding = THREE.sRGBEncoding;
+        }
         if (!m.isMeshStandardMaterial) return;
 
-        /* 1. Ashlar / Regional masonry -> Sobel normalMap + roughnessMap + macro weathering + snow */
+        /* 1. Ashlar / Regional masonry -> fBm Sobel normalMap + roughnessMap + DoubleSide shadow seam-block */
         if (m.map && m.map.userData && m.map.userData.isAshlar) {
           const rx = (m.map.repeat && m.map.repeat.x) || 3;
           const ry = (m.map.repeat && m.map.repeat.y) || 3;
@@ -1289,61 +1689,87 @@
             : m.map.userData;
           if (!m.normalMap && detail.normalMap) {
             m.normalMap = detail.normalMap;
-            m.normalScale = new THREE.Vector2(0.80, 0.80);
+            m.normalScale = new THREE.Vector2(0.88, 0.88);
           }
           if (!m.roughnessMap && detail.roughnessMap) m.roughnessMap = detail.roughnessMap;
-          m.envMapIntensity = 0.36;
+          m.envMapIntensity = 0.42;
+          m.shadowSide = THREE.DoubleSide;
+          if (global.PILGRIM_PBR_BASE_URL) tryApplyExternalPbr(m, regionalFamily === 'rubble' ? 'rubble' : 'limestone', rx, ry);
           if (uniforms) injectArchitecturalShader(m, uniforms, true, true);
         } else if (m.map && m.emissiveIntensity >= 0.3 && !m.emissiveMap) {
-          /* 2. Stained-glass windows -> Emissive-Masked Glow (keeps stone mullions dark!) */
-          if (m.map.userData && m.map.userData.emissiveMap) {
-            m.emissiveMap = m.map.userData.emissiveMap;
-            m.emissive.setHex(0xffe2b0);
+          /* 2. Stained-glass windows -> Emissive Mask + Deep Recessed Stone Reveal Normal & Roughness Maps */
+          if (m.map.userData) {
+            if (m.map.userData.emissiveMap) {
+              m.emissiveMap = m.map.userData.emissiveMap;
+              m.emissiveMap.encoding = THREE.sRGBEncoding;
+              m.emissive.setHex(0xffe2b0);
+            }
+            if (m.map.userData.normalMap && !m.normalMap) {
+              m.normalMap = m.map.userData.normalMap;
+              m.normalScale = new THREE.Vector2(1.15, 1.15);
+            }
+            if (m.map.userData.roughnessMap && !m.roughnessMap) {
+              m.roughnessMap = m.map.userData.roughnessMap;
+              m.roughness = 1.0; // Driven directly by roughnessMap (0.16 glass vs 0.90 stone mullions)
+            }
           }
-          m.metalness = Math.max(m.metalness || 0, 0.14);
-          m.envMapIntensity = 0.94;
+          m.metalness = Math.max(m.metalness || 0, 0.16);
+          m.envMapIntensity = 1.08;
           if (stainedGlassOut) stainedGlassOut.push({ mat: m, base: m.emissiveIntensity });
         } else if (m.map && !m.alphaTest) {
-          /* 3. Other mapped surfaces (Roman brick, knapped flint, incised piers, chequered floor) */
-          if (!m.normalMap && m.roughness > 0.72 && (regionalFamily === 'romanBrick' || regionalFamily === 'flint')) {
-            const rx = (m.map.repeat && m.map.repeat.x) || 3;
-            const ry = (m.map.repeat && m.map.repeat.y) || 3;
-            const reg = getRegionalDetailMaps(regionalFamily, rx, ry);
-            m.normalMap = reg.normalMap;
-            m.normalScale = new THREE.Vector2(0.85, 0.85);
-            if (!m.roughnessMap) m.roughnessMap = reg.roughnessMap;
-          } else if (!m.bumpMap && !m.normalMap && m.roughness > 0.5) {
-            m.bumpMap = m.map; m.bumpScale = 0.12;
+          /* 3. Other mapped surfaces (Roman brick, knapped flint, incised piers, grass hills, foliage) */
+          if (m.map === grassMap) {
+            m.envMapIntensity = 0.24;
+            if (uniforms) injectTerrainShader(m, uniforms);
+          } else if (m.map === _sharedLeafCardTex) {
+            m.envMapIntensity = 0.28;
+            m.shadowSide = THREE.DoubleSide;
+          } else {
+            if (!m.normalMap && m.roughness > 0.72 && (regionalFamily === 'romanBrick' || regionalFamily === 'flint')) {
+              const rx = (m.map.repeat && m.map.repeat.x) || 3;
+              const ry = (m.map.repeat && m.map.repeat.y) || 3;
+              const reg = getRegionalDetailMaps(regionalFamily, rx, ry);
+              m.normalMap = reg.normalMap;
+              m.normalScale = new THREE.Vector2(0.90, 0.90);
+              if (!m.roughnessMap) m.roughnessMap = reg.roughnessMap;
+            } else if (!m.bumpMap && !m.normalMap && m.roughness > 0.5) {
+              m.bumpMap = m.map; m.bumpScale = 0.14;
+            }
+            m.envMapIntensity = m.roughness < 0.5 ? 0.88 : 0.40;
+            m.shadowSide = THREE.DoubleSide;
+            if (uniforms && m.roughness > 0.7 && !m.emissiveMap) injectArchitecturalShader(m, uniforms, true, true);
           }
-          m.envMapIntensity = m.roughness < 0.5 ? 0.85 : 0.36;
-          if (uniforms && m.roughness > 0.7 && !m.emissiveMap) injectArchitecturalShader(m, uniforms, true, true);
         } else if (m.color && !m.alphaTest) {
           /* 4. Unmapped palette materials: lead/slate roofs, gold, water, marble, grass */
           const hex = m.color.getHex();
           if (m.metalness >= 0.65) {
-            m.envMapIntensity = 1.32;
+            m.envMapIntensity = 1.40;
           } else if (m.roughness <= 0.32 && m.metalness >= 0.15) {
             if (!m.normalMap) {
               m.normalMap = waterMaps.normalMap;
-              m.normalScale = new THREE.Vector2(0.45, 0.45);
+              m.normalScale = new THREE.Vector2(0.50, 0.50);
             }
-            m.envMapIntensity = 1.24;
+            m.envMapIntensity = 1.32;
           } else if (m.metalness >= 0.2 && m.roughness >= 0.5 && m.roughness <= 0.72) {
             if (!m.normalMap) {
               m.normalMap = leadMaps.normalMap;
-              m.normalScale = new THREE.Vector2(0.65, 0.65);
+              m.normalScale = new THREE.Vector2(0.75, 0.75);
             }
             if (!m.roughnessMap) m.roughnessMap = leadMaps.roughnessMap;
-            m.envMapIntensity = 0.85;
+            m.envMapIntensity = 0.92;
+            m.shadowSide = THREE.DoubleSide;
+            if (global.PILGRIM_PBR_BASE_URL) tryApplyExternalPbr(m, 'lead', 6, 4);
             if (uniforms) injectArchitecturalShader(m, uniforms, false, true);
           } else if (m.roughness <= 0.42 && m.metalness >= 0.1) {
-            m.envMapIntensity = 0.96;
+            m.envMapIntensity = 1.02;
           } else if (hex === 0x4b6340 || hex === 0x3c5236 || hex === 0x3f5837 || hex === 0x3f5637 || hex === 0x3d5736 || hex === 0x3b5834) {
             m.map = grassMap;
-            m.envMapIntensity = 0.22;
+            m.envMapIntensity = 0.24;
             if (seasonCtx && seasonCtx.grassMats) seasonCtx.grassMats.push(m);
+            if (uniforms) injectTerrainShader(m, uniforms);
           } else {
-            m.envMapIntensity = 0.36;
+            m.envMapIntensity = 0.38;
+            m.shadowSide = THREE.DoubleSide;
           }
         }
 
@@ -1437,22 +1863,43 @@
       g.strokeStyle = '#8b7f6c'; g.lineWidth = 4;
       g.beginPath(); g.moveTo(8, 120); g.quadraticCurveTo(42, 22, 128, 8); g.quadraticCurveTo(214, 22, 248, 120); g.stroke();
     }
-    /* Build paired Emissive Mask so dark mullions, lead cames & Gothic reveals stay dark! */
-    const emC = document.createElement('canvas');
-    emC.width = c.width; emC.height = c.height;
-    const emG = emC.getContext('2d');
-    emG.drawImage(c, 0, 0);
+    /* Build paired Emissive Mask, Recessed Stone-Reveal Heightfield -> Normal Map & Roughness Map! */
+    const emC = document.createElement('canvas'); emC.width = c.width; emC.height = c.height;
+    const emG = emC.getContext('2d'); emG.drawImage(c, 0, 0);
+    const hC = document.createElement('canvas'); hC.width = c.width; hC.height = c.height;
+    const hG = hC.getContext('2d');
+    const rC = document.createElement('canvas'); rC.width = c.width; rC.height = c.height;
+    const rG = rC.getContext('2d');
+
     const imgD = emG.getImageData(0, 0, emC.width, emC.height);
-    const px = imgD.data;
+    const hImg = hG.createImageData(c.width, c.height);
+    const rImg = rG.createImageData(c.width, c.height);
+    const px = imgD.data, hd = hImg.data, rd = rImg.data;
     for (let i = 0; i < px.length; i += 4) {
       const lum = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
-      if (lum < 48) {
+      const isMullion = lum < 52;
+      if (isMullion) {
         px[i] = 0; px[i + 1] = 0; px[i + 2] = 0;
+        hd[i] = hd[i + 1] = hd[i + 2] = 235; // Raised stone mullion / recessed jamb lip
+        rd[i] = rd[i + 1] = rd[i + 2] = 228; // Matte rough stone (0.89)
+      } else {
+        hd[i] = hd[i + 1] = hd[i + 2] = 48;  // Deeply recessed glass pane
+        rd[i] = rd[i + 1] = rd[i + 2] = 46;  // Glossy specular glass (0.18)
       }
+      hd[i + 3] = rd[i + 3] = 255;
     }
     emG.putImageData(imgD, 0, 0);
+    hG.putImageData(hImg, 0, 0);
+    rG.putImageData(rImg, 0, 0);
+
     const tex = new THREE.CanvasTexture(c);
-    tex.userData = { emissiveMap: new THREE.CanvasTexture(emC) };
+    tex.encoding = THREE.sRGBEncoding;
+    const emTex = new THREE.CanvasTexture(emC);
+    emTex.encoding = THREE.sRGBEncoding;
+    const normTex = heightCanvasToNormalTexture(hC, 3.0, 1, 1);
+    normTex.wrapS = normTex.wrapT = THREE.ClampToEdgeWrapping;
+    const roughTex = new THREE.CanvasTexture(rC);
+    tex.userData = { emissiveMap: emTex, normalMap: normTex, roughnessMap: roughTex };
     return tex;
   }
 
@@ -1563,6 +2010,7 @@
     const mesh = new THREE.Mesh(geom, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.userData._roofMeta = { type: 'gable', lenX: lengthAlongX, widthZ: widthAlongZ, ridgeH: ridgeHeight };
     return mesh;
   }
 
@@ -1579,7 +2027,145 @@
     const mesh = new THREE.Mesh(geom, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.userData._roofMeta = { type: 'leanto', lenX: lengthAlongX, widthZ: widthAlongZ, riseY: riseY, sideSign: sideSign };
     return mesh;
+  }
+
+  /* Global Architectural Refinement Pass A: Seal All Roofs & Gables Across All 40 Sanctuaries
+     (Adds ridge cresting, eaves fascia/parapet trim, stone gable coping rakes & lean-to flashing) */
+  function sealRoofsAndGablesGlobally(rootGroup, trimMat, ridgeMat) {
+    if (!rootGroup) return;
+    const roofMeshes = [];
+    rootGroup.traverse(function (obj) {
+      if (obj.isMesh && obj.userData && obj.userData._roofMeta && !obj.userData._roofSealed) {
+        roofMeshes.push(obj);
+      }
+    });
+    roofMeshes.forEach(function (rm) {
+      rm.userData._roofSealed = true;
+      const meta = rm.userData._roofMeta;
+      if (meta.type === 'gable' && meta.lenX >= 3.2 && meta.widthZ >= 3.0) {
+        const lenX = meta.lenX, wZ = meta.widthZ, rH = meta.ridgeH;
+        const hw = wZ * 0.5, hl = lenX * 0.5;
+        /* 1. Sculpted lead ridge cresting roll along apex */
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.16, 0.36, 0.34), ridgeMat);
+        ridge.position.set(0, rH + 0.08, 0);
+        ridge.castShadow = true; ridge.receiveShadow = true;
+        rm.add(ridge);
+
+        /* 2. Continuous eaves parapet / gutter cornice trim sealing both long roof edges */
+        [-hw, hw].forEach(function (ez) {
+          const eave = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.24, 0.42, 0.44), trimMat);
+          eave.position.set(0, 0.10, ez);
+          eave.castShadow = true; eave.receiveShadow = true;
+          rm.add(eave);
+        });
+
+        /* 3. Flush stone gable coping rakes sealing both triangular roof ends (unless scene built custom gable walls) */
+        if (!rm.userData._noAutoGable) {
+          const slopeLen = Math.hypot(hw, rH) + 0.25;
+          const slopeAng = Math.atan2(rH, hw);
+          [-hl, hl].forEach(function (ex) {
+            [-1, 1].forEach(function (side) {
+              const cop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, slopeLen), trimMat);
+              cop.position.set(ex, rH * 0.5 + 0.08, side * hw * 0.5);
+              cop.rotation.x = side * slopeAng;
+              cop.castShadow = true; cop.receiveShadow = true;
+              rm.add(cop);
+            });
+          });
+        }
+      } else if (meta.type === 'leanto' && meta.lenX >= 3.0) {
+        const lenX = meta.lenX, wZ = meta.widthZ, rY = meta.riseY, s = meta.sideSign > 0 ? 1 : -1;
+        /* Outer eaves stone gutter cornice + upper clerestory lead flashing seal */
+        const outerEave = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.22, 0.36, 0.38), trimMat);
+        outerEave.position.set(0, 0.08, s * wZ);
+        outerEave.castShadow = true; outerEave.receiveShadow = true;
+        rm.add(outerEave);
+
+        const flash = new THREE.Mesh(new THREE.BoxGeometry(lenX + 0.16, 0.32, 0.32), ridgeMat);
+        flash.position.set(0, rY + 0.06, 0);
+        flash.castShadow = true;
+        rm.add(flash);
+      }
+    });
+  }
+
+  /* Global Architectural Refinement Pass B: Upgrade Surface Window Boxes into Recessed 3D Stone Bays
+     (Respects Ghost Walls shells cleanly by cloning trimMat per shell; skips ARCH_KIT pierced walls!) */
+  function upgradeWindowRevealsGlobally(bodyGroup, shellGroups, trimMat, cloneMatForShell) {
+    if (!bodyGroup) return;
+    const targets = [];
+    const shellByGroup = new Map();
+    Object.keys(shellGroups).forEach(function (name) {
+      shellByGroup.set(shellGroups[name].group, name);
+    });
+
+    bodyGroup.traverse(function (obj) {
+      if (!obj.isMesh || !obj.geometry || obj.geometry.type !== 'BoxGeometry') return;
+      if (obj.userData && obj.userData._archKit) return;
+      const m = obj.material;
+      if (!m || !m.isMeshStandardMaterial || !m.map || (m.emissiveIntensity || 0) < 0.28) return;
+      if (Math.abs(obj.rotation.y) > 0.05 || Math.abs(obj.rotation.x) > 0.05) return;
+      const p = obj.geometry.parameters;
+      if (!p || p.height < 2.0 || Math.max(p.width, p.depth) < 0.72) return;
+      /* Determine if this window belongs to a Ghost Walls shell group */
+      let shName = null, cur = obj.parent;
+      while (cur) {
+        if (shellByGroup.has(cur)) { shName = shellByGroup.get(cur); break; }
+        cur = cur.parent;
+      }
+      targets.push({ mesh: obj, p: p, parent: obj.parent, shellName: shName });
+    });
+
+    targets.forEach(function (item) {
+      const mesh = item.mesh, p = item.p, parent = item.parent;
+      if (!parent) return;
+      const stoneM = item.shellName ? cloneMatForShell(item.shellName, trimMat) : trimMat;
+      const x = mesh.position.x, y = mesh.position.y, z = mesh.position.z;
+      const h = p.height;
+      const alongZ = p.width < p.depth; // True for East/West walls, False for North/South walls
+      const span = alongZ ? p.depth : p.width;
+      const thick = alongZ ? p.width : p.depth;
+
+      /* Recess stained-glass pane slightly inside the stone jambs so jambs cast true shadow reveals */
+      if (alongZ) mesh.scale.x *= 0.84;
+      else mesh.scale.z *= 0.84;
+
+      function addPart(bw, bh, bd, px, py, pz) {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), stoneM);
+        part.position.set(px, py, pz);
+        part.castShadow = true; part.receiveShadow = true;
+        part.userData._archKit = true;
+        parent.add(part);
+      }
+
+      if (alongZ) {
+        /* Sill, hood-mould lintel & deep side jambs */
+        addPart(thick + 0.34, 0.26, span + 0.42, x, y - h * 0.5 - 0.10, z);
+        addPart(thick + 0.36, 0.24, span + 0.46, x, y + h * 0.5 + 0.10, z);
+        addPart(thick + 0.24, h + 0.16, 0.22, x, y, z - span * 0.5 - 0.08);
+        addPart(thick + 0.24, h + 0.16, 0.22, x, y, z + span * 0.5 + 0.08);
+        /* 3D Stone Mullions & Transom for broad/tall windows */
+        const mCount = span >= 5.2 ? 3 : (span >= 2.2 ? 1 : 0);
+        for (let i = 1; i <= mCount; i++) {
+          const mz = z - span * 0.5 + (i / (mCount + 1)) * span;
+          addPart(thick + 0.14, h, 0.15, x, y, mz);
+        }
+        if (h >= 6.8) addPart(thick + 0.14, 0.16, span, x, y + h * 0.08, z);
+      } else {
+        addPart(span + 0.42, 0.26, thick + 0.34, x, y - h * 0.5 - 0.10, z);
+        addPart(span + 0.46, 0.24, thick + 0.36, x, y + h * 0.5 + 0.10, z);
+        addPart(0.22, h + 0.16, thick + 0.24, x - span * 0.5 - 0.08, y, z);
+        addPart(0.22, h + 0.16, thick + 0.24, x + span * 0.5 + 0.08, y, z);
+        const mCount = span >= 5.2 ? 3 : (span >= 2.2 ? 1 : 0);
+        for (let i = 1; i <= mCount; i++) {
+          const mx = x - span * 0.5 + (i / (mCount + 1)) * span;
+          addPart(0.15, h, thick + 0.14, mx, y, z);
+        }
+        if (h >= 6.8) addPart(span, 0.16, thick + 0.14, x, y + h * 0.08, z);
+      }
+    });
   }
 
   function createRibArch(p0, pCtrl, p1, radius, mat) {
@@ -1662,18 +2248,180 @@
      ------------------------------------------------------------------------ */
   let _sharedRenderer = null;
   let _sharedEnvGetter = null;
+  let _sharedPost = null;
   let _activeTickFn = null;
   let _sharedRafStarted = false;
+
+  /* Upgrade #1: Lightweight Depth-Based Crevice SSAO + Optical Bloom + ACES + sRGB Post-Pipeline */
+  function createPostPipeline(renderer) {
+    const isW2 = !!(renderer.capabilities && renderer.capabilities.isWebGL2);
+    const hasDepth = isW2 || !!(renderer.extensions && renderer.extensions.get('WEBGL_depth_texture'));
+    if (!hasDepth || typeof THREE.DepthTexture === 'undefined') return null;
+
+    const hasHalfFloat = isW2
+      ? !!(renderer.extensions && renderer.extensions.get('EXT_color_buffer_float'))
+      : !!(renderer.extensions && renderer.extensions.get('EXT_color_buffer_half_float'));
+
+    const dpr = renderer.getPixelRatio();
+    const rw = Math.max(2, Math.floor(global.innerWidth * dpr));
+    const rh = Math.max(2, Math.floor(global.innerHeight * dpr));
+
+    const rt = new THREE.WebGLRenderTarget(rw, rh, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+      stencilBuffer: false
+    });
+    rt.texture.encoding = THREE.LinearEncoding;
+    rt.depthBuffer = true;
+    rt.depthTexture = new THREE.DepthTexture();
+    rt.depthTexture.type = isW2 ? THREE.UnsignedIntType : THREE.UnsignedShortType;
+
+    const postMat = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        tDiffuse:       { value: rt.texture },
+        tDepth:         { value: rt.depthTexture },
+        uRes:           { value: new THREE.Vector2(rw, rh) },
+        uCameraNear:    { value: 0.4 },
+        uCameraFar:     { value: 980.0 },
+        uAoStrength:    { value: 0.44 },
+        uBloomStrength: { value: 0.24 },
+        uExposure:      { value: 1.06 }
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vUv = uv;',
+        '  gl_Position = vec4(position.xy, 0.0, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D tDiffuse;',
+        'uniform sampler2D tDepth;',
+        'uniform vec2 uRes;',
+        'uniform float uCameraNear;',
+        'uniform float uCameraFar;',
+        'uniform float uAoStrength;',
+        'uniform float uBloomStrength;',
+        'uniform float uExposure;',
+        'varying vec2 vUv;',
+        'float readEyeZ(vec2 uv) {',
+        '  float z = texture2D(tDepth, uv).x * 2.0 - 1.0;',
+        '  return (2.0 * uCameraNear * uCameraFar) / (uCameraFar + uCameraNear - z * (uCameraFar - uCameraNear));',
+        '}',
+        'vec3 acesFilm(vec3 x) {',
+        '  const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;',
+        '  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);',
+        '}',
+        'void main() {',
+        '  vec3 col = texture2D(tDiffuse, vUv).rgb;',
+        '  float rawD = texture2D(tDepth, vUv).x;',
+        '  vec2 texel = 1.0 / uRes;',
+        '  /* 1. Crevice Screen-Space Ambient Occlusion (SSAO — skips sky & fades cleanly with distance) */',
+        '  if (rawD < 0.9994 && uAoStrength > 0.001) {',
+        '    float ez = readEyeZ(vUv);',
+        '    float distFade = 1.0 - smoothstep(105.0, 235.0, ez);',
+        '    if (distFade > 0.01) {',
+        '      float radScale = clamp(36.0 / max(ez, 4.0), 0.45, 1.55);',
+        '      float occ = 0.0;',
+        '      for (int i = 0; i < 8; i++) {',
+        '        float ang = float(i) * 0.785398 + fract(sin(dot(vUv * 512.0, vec2(12.9898, 78.233))) * 43758.5453) * 0.5;',
+        '        vec2 dir = vec2(cos(ang), sin(ang));',
+        '        float r1 = (3.2 + mod(float(i), 2.0) * 3.8) * radScale;',
+        '        float nz = readEyeZ(clamp(vUv + dir * texel * r1, 0.001, 0.999));',
+        '        float diff = ez - nz;',
+        '        occ += smoothstep(0.09, 0.55, diff) * (1.0 - smoothstep(1.3, 5.2, diff));',
+        '      }',
+        '      float ao = 1.0 - clamp((occ / 8.0) * uAoStrength * distFade * 1.45, 0.0, 0.58);',
+        '      col *= ao;',
+        '    }',
+        '  }',
+        '  /* 2. Dual-Ring Optical Luminance Bloom (Stained Glass, Candles, Lanterns & Sun) */',
+        '  if (uBloomStrength > 0.001) {',
+        '    vec3 bloom = vec3(0.0);',
+        '    for (int i = 0; i < 8; i++) {',
+        '      float ang = float(i) * 0.785398;',
+        '      vec2 dir = vec2(cos(ang), sin(ang));',
+        '      vec3 s1 = texture2D(tDiffuse, clamp(vUv + dir * texel * 4.5, 0.001, 0.999)).rgb;',
+        '      vec3 s2 = texture2D(tDiffuse, clamp(vUv + dir * texel * 11.5, 0.001, 0.999)).rgb;',
+        '      float l1 = dot(s1, vec3(0.2126, 0.7152, 0.0722));',
+        '      float l2 = dot(s2, vec3(0.2126, 0.7152, 0.0722));',
+        '      bloom += s1 * smoothstep(0.68, 1.35, l1) * 0.62;',
+        '      bloom += s2 * smoothstep(0.72, 1.45, l2) * 0.38;',
+        '    }',
+        '    col += (bloom / 8.0) * uBloomStrength;',
+        '  }',
+        '  /* 3. Filmic ACES Tone Mapping + Subtle Architectural Vignette + True sRGB Output */',
+        '  col = acesFilm(col * uExposure);',
+        '  float vig = 1.0 - dot(vUv - 0.5, vUv - 0.5) * 0.16;',
+        '  col *= vig;',
+        '  col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+
+    const postScene = new THREE.Scene();
+    const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+    quad.frustumCulled = false;
+    postScene.add(quad);
+
+    return {
+      rt: rt,
+      scene: postScene,
+      cam: postCam,
+      mat: postMat,
+      resize: function (w, h) {
+        const pr = renderer.getPixelRatio();
+        const nw = Math.max(2, Math.floor(w * pr));
+        const nh = Math.max(2, Math.floor(h * pr));
+        rt.setSize(nw, nh);
+        postMat.uniforms.uRes.value.set(nw, nh);
+      },
+      render: function (sceneObj, camObj, phase) {
+        postMat.uniforms.uCameraNear.value = camObj.near;
+        postMat.uniforms.uCameraFar.value  = camObj.far;
+        postMat.uniforms.uBloomStrength.value = (phase === 'night') ? 0.48 : ((phase === 'dusk') ? 0.36 : 0.22);
+        postMat.uniforms.uExposure.value      = (phase === 'night') ? 1.14 : ((phase === 'dusk') ? 1.08 : 1.02);
+        renderer.setRenderTarget(rt);
+        renderer.clear();
+        renderer.render(sceneObj, camObj);
+        renderer.setRenderTarget(null);
+        renderer.render(postScene, postCam);
+      }
+    };
+  }
+
+  function renderWithRealismPipeline(sceneObj, camObj, phase, skyDomeObj) {
+    if (!_sharedRenderer || !sceneObj || !camObj) return;
+    if (_sharedPost) {
+      if (skyDomeObj && skyDomeObj.material && skyDomeObj.material.uniforms.uLinearOut) {
+        skyDomeObj.material.uniforms.uLinearOut.value = 1.0;
+      }
+      _sharedPost.render(sceneObj, camObj, phase);
+    } else {
+      if (skyDomeObj && skyDomeObj.material && skyDomeObj.material.uniforms.uLinearOut) {
+        skyDomeObj.material.uniforms.uLinearOut.value = 0.0;
+      }
+      _sharedRenderer.render(sceneObj, camObj);
+    }
+  }
 
   function getSharedRenderer() {
     if (_sharedRenderer) return _sharedRenderer;
     _sharedRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     _sharedRenderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+    _sharedRenderer.outputEncoding = THREE.sRGBEncoding;
     _sharedRenderer.shadowMap.enabled = true;
     _sharedRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     _sharedRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    _sharedRenderer.toneMappingExposure = 1.08;
+    _sharedRenderer.toneMappingExposure = 1.02;
     _sharedEnvGetter = createEnvMapManager(_sharedRenderer);
+    try { _sharedPost = createPostPipeline(_sharedRenderer); } catch (e) { _sharedPost = null; }
     return _sharedRenderer;
   }
 
@@ -1712,7 +2460,7 @@
         else mats.add(obj.material);
       }
     });
-    geos.forEach(function (g) { try { g.dispose(); } catch (e) {} });
+    geos.forEach(function (g) { if (g !== _sharedCrownGeo) { try { g.dispose(); } catch (e) {} } });
     mats.forEach(function (m) {
       ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'emissiveMap'].forEach(function (prop) {
         if (m[prop] && m[prop].isTexture && !sharedTex.has(m[prop])) {
@@ -1752,7 +2500,8 @@
       { title: 'Great Flowing East Window', pos: [44, 12, 0], note: 'England’s largest flowing Decorated Gothic window, filled with medieval Doom and Passion stained glass.' }
     ],
     ripon: [
-      { title: 'AD 672 St Wilfrid’s Crypt', pos: [0, -2, 0], note: 'England’s oldest intact cathedral fabric: an Anglo-Saxon barrel-vaulted stone relic chamber modeled on the Roman catacombs.' }
+      { title: 'AD 672 St Wilfrid’s Crypt', pos: [0, -2, 0], note: 'England’s oldest intact cathedral fabric: an Anglo-Saxon barrel-vaulted stone relic chamber modeled on the Roman catacombs.' },
+      { title: '1220 Early English West Front', pos: [-38, 16, 0], note: 'Pure triple-towered lancet facade uniting Ripon’s twin west towers and steep gabled nave.' }
     ],
     hexham: [
       { title: 'AD 674 Anglo-Saxon Relic Crypt', pos: [-8, -2, 0], note: 'Built by St Wilfrid from dressed Roman masonry salvaged from Corbridge and Hadrian’s Wall.' },
@@ -1768,10 +2517,144 @@
       { title: 'Shrine of St Alban', pos: [36.5, 3.8, 0], note: 'Reconstructed 14th-century Purbeck marble pedestal shrine of Britain’s first recorded Christian martyr.' }
     ],
     ely: [
-      { title: '1322 Central Octagon & Lantern', pos: [0, 34, 0], note: 'Alan of Walsingham’s audacious timber engineering marvel spanning 23 metres after the Norman crossing tower collapsed.' }
+      { title: '1322 Central Octagon & Lantern', pos: [0, 34, 0], note: 'Alan of Walsingham’s audacious timber engineering marvel spanning 23 metres after the Norman crossing tower collapsed.' },
+      { title: '66m West Tower & Galilee Porch', pos: [-68, 30, 0], note: 'Fortress-like Romanesque west tower presiding over the flat Cambridgeshire Fens.' }
     ],
     aylesford: [
-      { title: 'Open-Air Shrine & Relic Chapel', pos: [31, 4.5, 0], note: 'Restored 1958 Carmelite sanctuary housing the relic of St Simon Stock beside the River Medway on the Pilgrims’ Way.' }
+      { title: 'Open-Air Shrine & Relic Chapel', pos: [31, 4.5, 0], note: 'Restored 1958 Carmelite sanctuary housing the relic of St Simon Stock beside the River Medway on the Pilgrims’ Way.' },
+      { title: '14th-Century Ragstone Gatehouse', pos: [-40, 8, 0], note: 'Medieval Kentish ragstone entrance welcoming pilgrims arriving along the road to Canterbury.' }
+    ],
+    york: [
+      { title: 'Great East Window (1405)', pos: [64, 18, 0], note: 'John Thornton’s colossal expanse of medieval stained glass depicting Genesis and the Apocalypse.' },
+      { title: 'Octagonal Chapter House', pos: [28, 12, -46], note: 'Pillarless Gothic octagon inscribed “Ut rosa flos florum, sic est domus ista domorum.”' },
+      { title: 'Twin West Towers & Heart Window', pos: [-54, 24, 0], note: 'Decorated West Front famed for the curvilinear Heart of Yorkshire tracery.' }
+    ],
+    canterbury: [
+      { title: '72m Bell Harry Tower', pos: [0, 48, 0], note: 'John Wastell’s 1498 Perpendicular central lantern tower crowning the mother church of English Christianity.' },
+      { title: 'Site of St Thomas Becket’s Shrine', pos: [56, 5, 0], note: 'A solitary burning candle marks the Trinity Chapel floor where Chaucer’s pilgrims knelt until 1538.' },
+      { title: 'North-West Transept (The Martyrdom)', pos: [-10, 5, -22], note: 'Spot where Archbishop Thomas Becket was slain on 29 December 1170.' }
+    ],
+    lindisfarne: [
+      { title: 'The Rainbow Arch', pos: [0, 8, 0], note: 'Soaring red-sandstone diagonal crossing rib surviving above the ruined Norman priory church.' },
+      { title: 'St Cuthbert’s Cenotaph', pos: [12, 3, 0], note: 'Marks St Cuthbert’s original AD 687 burial place before Viking raids drove the monks inland.' },
+      { title: 'Beblowe Crag & Castle', pos: [128, 18, 50], note: 'Volcanic whinstone headland guarding Holy Island’s tidal harbour.' }
+    ],
+    kingscollege: [
+      { title: 'World’s Largest Fan Vault (1515)', pos: [-4, 17, 0], note: 'Twelve uninterrupted bays of limestone fan vaulting crafted by John Wastell.' },
+      { title: 'Rubens’s Adoration of the Magi', pos: [34, 6, 0], note: '1634 Baroque altarpiece framed beneath twenty-six Renaissance Flemish stained-glass windows.' }
+    ],
+    glasgow: [
+      { title: 'Lower Church Shrine of St Mungo', pos: [26, -2.5, 0], note: 'Luminous forest of 13th-century vaulted piers built around the tomb of Glasgow’s founder St Kentigern.' },
+      { title: '15th-Century Stone Pulpitum', pos: [-2, 6, 0], note: 'Scotland’s only medieval stone choir screen to survive the Reformation intact.' }
+    ],
+    glastonbury: [
+      { title: '1184 Lady Chapel', pos: [-54, 7, 0], note: 'Richly carved Transitional Romanesque chapel standing directly on the footprint of the ancient wattle “Old Church”.' },
+      { title: 'Abbot’s Octagonal Kitchen', pos: [-46, 8, 44], note: 'One of Europe’s best-preserved 14th-century medieval monastic kitchens with four corner hearths.' },
+      { title: 'Glastonbury Tor', pos: [168, 28, -28], note: 'Conical Somerset hill crowned by St Michael’s tower, site of Blessed Richard Whiting’s 1539 martyrdom.' }
+    ],
+    stdavids: [
+      { title: '16th-Century Irish Oak Pendant Ceiling', pos: [-22, 12, 0], note: 'Intricately carved suspended wooden ceiling spanning the purple-sandstone Norman nave.' },
+      { title: 'Restored Shrine of St David', pos: [18, 4, -3], note: 'Medieval pilgrimage shrine of Wales’s patron saint tucked in the sheltered valley of Glyn Rhosyn.' },
+      { title: 'Ruined Bishop’s Palace', pos: [-68, 8, 8], note: 'Bishop Henry de Gower’s arcaded 14th-century residence across the River Alun.' }
+    ],
+    lincoln: [
+      { title: '83m Central Broad Tower', pos: [0, 52, 0], note: 'Once crowned by a 160m lead spire making Lincoln the tallest building on earth from 1311 to 1549.' },
+      { title: 'Angel Choir & Shrine of St Hugh', pos: [48, 7, 0], note: 'Sculpted choir angels and the Lincoln Imp looking down upon Carthusian Bishop St Hugh’s shrine.' },
+      { title: 'Decagonal Chapter House', pos: [34, 11, -46], note: 'Ten-sided Early English chamber braced by flying buttresses, meeting place of medieval Parliaments.' }
+    ],
+    winchester: [
+      { title: '170m Longest Medieval Nave', pos: [-44, 11, 0], note: 'Norman core dramatically transformed by William of Wykeham into soaring Perpendicular lierne vaults.' },
+      { title: 'Great Screen & Mortuary Chests', pos: [26, 7, 0], note: 'Presbytery screen flanked by painted chests holding the bones of early Anglo-Saxon kings of Wessex.' },
+      { title: 'Shrine of St Swithun', pos: [50, 5, 0], note: 'Retrochoir sanctuary honouring the humble ninth-century Bishop of Winchester.' }
+    ],
+    oxford: [
+      { title: 'William Orchard’s Pendant Choir Vault', pos: [18, 10, 0], note: 'c. 1500 hanging stone lantern pendants uniting medieval rib vaulting with Tudor virtuosity.' },
+      { title: 'Shrine of St Frideswide', pos: [18, 4, -8], note: 'Restored 1289 botanical-carved pedestal honouring Oxford’s eighth-century patron abbess.' },
+      { title: 'Wren’s Tom Tower & Quad', pos: [-64, 16, 4], note: 'Sir Christopher Wren’s 1682 ogee cupola housing Great Tom overlooking Christ Church.' }
+    ],
+    'walsingham-anglican': [
+      { title: 'The Holy House of Nazareth', pos: [2, 3.5, 0], note: 'Timber-and-stone sanctuary evoking Lady Richeldis de Faverches’s 1061 vision of the Annunciation.' },
+      { title: 'The Sacred Healing Well', pos: [12, 3, 22], note: 'Ancient spring where pilgrims have gathered for blessing and sprinkling since medieval times.' },
+      { title: '1061 Priory East Arch', pos: [68, 12, -4], note: 'Towering ruined east gable of the dissolved Augustinian priory standing across the village green.' }
+    ],
+    gloucester: [
+      { title: 'Fan-Vaulted Great Cloister', pos: [-26, 8, -34], note: 'Completed c. 1377—the earliest known stone fan vaulting in the world.' },
+      { title: 'Crécy Great East Window', pos: [28, 11, 0], note: 'Monumental 1350 Perpendicular glass wall commemorating knights who fought at Crécy.' },
+      { title: 'Canopied Tomb of King Edward II', pos: [46, 6, -4], note: 'Alabaster effigy beneath delicate stone tabernacle work whose pilgrim offerings funded the choir.' }
+    ],
+    peterborough: [
+      { title: 'Triple-Arched Early English West Front', pos: [-62, 20, 2], note: 'Three colossal 25-metre recessed Gothic portico arches unmatched anywhere else in Europe.' },
+      { title: '1230 Painted Wooden Nave Ceiling', pos: [-34, 14, 0], note: 'Britain’s only surviving thirteenth-century painted lozenge timber ceiling.' },
+      { title: 'Tomb of Queen Katharine of Aragon', pos: [28, 5, -6], note: 'Resting place in the North Choir Aisle honoured still with pomegranates.' }
+    ],
+    standrews: [
+      { title: 'Ruined East Gable above the North Sea', pos: [42, 16, 2], note: 'Three tiers of monumental lancets framing the cliffside horizon of Fife.' },
+      { title: 'St Rule’s 33m Square Tower', pos: [48, 16, 38], note: 'Pre-cathedral 12th-century sandstone tower built to house the relics of St Andrew.' }
+    ],
+    stgiles: [
+      { title: '1495 Imperial Crown Steeple', pos: [0, 30, 2], note: 'Eight flying stone ribs converging into an open royal crown above Edinburgh’s Royal Mile.' },
+      { title: 'Chapel of the Order of the Thistle', pos: [26, 4.5, 13], note: '1911 neo-Gothic vaulted jewel box housing the carved oak stalls of Scotland’s chivalric order.' }
+    ],
+    worcester: [
+      { title: 'Tomb of King John (1216)', pos: [28, 6, 0], note: 'England’s earliest royal effigy resting directly between the shrines of St Oswald and St Wulfstan.' },
+      { title: 'Circular Norman Chapter House', pos: [10, 7, 34], note: 'Built c. 1120—the earliest centralized vaulted Chapter House in Britain.' }
+    ],
+    chichester: [
+      { title: '82m Sea-Landmark Spire', pos: [0, 48, 0], note: 'The sole English medieval cathedral spire visible from the English Channel.' },
+      { title: 'Freestanding Medieval Bell Tower', pos: [-62, 16, -28], note: 'Britain’s only surviving detached medieval cathedral campanile, built c. 1400.' },
+      { title: 'Shrine of St Richard of Chichester', pos: [36, 5, 0], note: 'Retrochoir memorial to the thirteenth-century bishop author of “Day by Day”.' }
+    ],
+    newcastle: [
+      { title: '1448 Flying-Arch Lantern Crown', pos: [-26, 36, 2], note: 'Suspended stone lantern supported on four flying arches—for centuries a lighted beacon for Tyne shipping.' },
+      { title: 'c. 1500 Carved Font Canopy', pos: [-14, 8, 0], note: 'Towering late-medieval timber spirelet canopy inside the cathedral nave.' }
+    ],
+    stmachar: [
+      { title: 'Twin Fortified Granite Spires', pos: [-26, 18, 2], note: 'Unique crenellated granite west towers crowned with 16th-century sandstone spires above the River Don.' },
+      { title: '1520 Heraldic Oak Ceiling', pos: [-8, 11, 0], note: 'Forty-eight painted coats of arms of European monarchs, popes, and Scottish bishops spanning the nave.' }
+    ],
+    iona: [
+      { title: 'St John’s & St Martin’s High Crosses', pos: [-22, 10, 2], note: 'Eighth- to tenth-century carved stone crosses standing sentinel before the Abbey West Front.' },
+      { title: 'St Columba’s Shrine Chapel', pos: [-25, 3.5, -7], note: 'Small reconstructed masonry shrine marking the traditional burial chamber of St Columba (AD 597).' },
+      { title: 'St Oran’s Chapel & Reilig Odhráin', pos: [-32, 4, 34], note: '12th-century Gaelic chapel beside the ancient royal burial ground of Scottish kings.' }
+    ],
+    downpatrick: [
+      { title: 'Mourne Granite Grave of St Patrick', pos: [-16, 4, 22], note: 'Rough-hewn slab inscribed “PATRIC” on the Hill of Down honouring Ireland’s patron saint.' },
+      { title: 'Georgian Box Pews & 1802 Organ', pos: [-4, 7, 0], note: 'Rare intact Georgian cathedral interior preserving high mahogany box pews and vaulted plaster ribs.' }
+    ],
+    holywell: [
+      { title: 'Star-Shaped Healing Basin', pos: [0, 2.2, -2], note: 'Perennial spring surging beneath Lady Margaret Beaufort’s c. 1500 vaulted stone canopy.' },
+      { title: 'Upper Well-House Chapel', pos: [0, 9.5, -2], note: 'Perpendicular Gothic chapel built directly atop the sacred crypt piers.' }
+    ],
+    burystedmunds: [
+      { title: '1120 Norman Gate Tower', pos: [-56, 16, 2], note: 'Intact four-stage Romanesque limestone gatehouse originally aligned with the abbey’s colossal west portal.' },
+      { title: '1347 Decorated Abbey Gate', pos: [-66, 11, -44], note: 'Fortified limestone gatehouse rebuilt after the townspeople’s 1327 revolt.' },
+      { title: 'Site of St Edmund’s Royal Shrine', pos: [38, 4, 0], note: 'Choir crossing ruins where barons swore their 1214 oath toward Magna Carta.' }
+    ],
+    shrewsbury: [
+      { title: 'Great Red-Sandstone West Window', pos: [-26, 15, 2], note: 'Towering seven-light Perpendicular window set beneath the fortified west tower.' },
+      { title: 'Freestanding Octagonal Refectory Pulpit', pos: [-8, 3, 28], note: '14th-century carved stone reader’s pulpit surviving across Abbey Foregate.' }
+    ],
+    beverley: [
+      { title: 'Twin 50m Perpendicular West Towers', pos: [-44, 26, 2], note: 'Twin buttressed towers that later inspired Nicholas Hawksmoor’s west towers at Westminster Abbey.' },
+      { title: '1340 Percy Tomb & Choir Sanctuary', pos: [32, 6, -3], note: 'Masterwork of English Decorated stone carving beside St John of Beverley’s resting place.' }
+    ],
+    whitby: [
+      { title: 'East Cliff Three-Tier Lancets', pos: [38, 14, 0], note: 'Wind-carved Gothic presbytery ruins standing high above the North Sea and 199 Steps.' },
+      { title: 'Ruined North Transept', pos: [8, 15, -8], note: 'Site of St Hilda’s double monastery, the AD 664 Synod of Whitby, and Cædmon’s Hymn.' }
+    ],
+    exeter: [
+      { title: '96m Longest Uninterrupted Tierceron Vault', pos: [-14, 13, 0], note: 'Continuous fan-like stone rib cascade stretching uninterrupted from West Front to East Window.' },
+      { title: 'Twin 44m Norman Transept Towers', pos: [-4, 24, 4], note: 'Unique architectural layout placing massive c. 1114 Norman towers over the North and South Transepts.' },
+      { title: '1484 Astronomical Clock', pos: [-2, 8, -14], note: 'Geocentric dial with rotating moon sphere inscribed “Pereunt et imputantur.”' }
+    ],
+    truro: [
+      { title: '76m Victoria Central Spire', pos: [-14, 42, 4], note: 'John Loughborough Pearson’s soaring granite spire framed by twin western spires and verdigris roofs.' },
+      { title: '16th-Century St Mary’s Granite Aisle', pos: [22, 6, 2], note: 'Carved Tudor parish aisle seamlessly woven into the 1880 Victorian Gothic cathedral.' }
+    ],
+    bardsey: [
+      { title: '13th-Century St Mary’s Abbey Tower', pos: [0, 8, 0], note: 'Lone stone tower marking Ynys Enlli’s medieval Augustinian abbey and ancient Celtic monastery.' },
+      { title: 'Cross of the Twenty Thousand Saints', pos: [-14, 3, 6], note: 'Granite memorial honouring Welsh pilgrims and hermits buried across the island.' },
+      { title: '1821 Striped Bardsey Lighthouse', pos: [-26, 14, 96], note: 'Square-towered red-and-white beacon guarding the fierce tidal currents of Bardsey Sound.' }
     ]
   };
 
@@ -1822,8 +2705,8 @@
         /* Skip very thin decorative planes or enormous bounding hulls */
         if (tmpSize.x > 0.35 && tmpSize.z > 0.35 && tmpSize.x < 95 && tmpSize.z < 95) {
           obstacles.push({
-            minX: tmpBox.min.x - 0.42, maxX: tmpBox.max.x + 0.42,
-            minZ: tmpBox.min.z - 0.42, maxZ: tmpBox.max.z + 0.42,
+            minX: tmpBox.min.x - 0.26, maxX: tmpBox.max.x + 0.26,
+            minZ: tmpBox.min.z - 0.26, maxZ: tmpBox.max.z + 0.26,
             minY: tmpBox.min.y, maxY: tmpBox.max.y
           });
         }
@@ -1863,7 +2746,7 @@
     if (hits && hits.length) {
       return Math.max(-6.0, Math.min(3.2, hits[0].point.y + 0.05));
     }
-    return 0.5;
+    return Math.max(0.05, Math.min(2.5, curY));
   }
 
   /* ------------------------------------------------------------------------
@@ -1958,6 +2841,7 @@
               '<button type="button" class="vp-btn" data-action="layer-toggle">' + toggleLabel + '</button>' +
               '<button type="button" class="vp-btn" data-action="ghost-walls">Ghost Walls</button>' +
               '<button type="button" class="vp-btn" data-action="hotspots-toggle">Hotspots</button>' +
+              '<button type="button" class="vp-btn" data-action="capture-postcard" title="Download illuminated PNG postcard">Postcard</button>' +
               (hasMonk ? '<button type="button" class="vp-btn vp-btn-accent" data-action="monk-mode">Walk as Monk (M)</button>' : '') +
             '</div>' +
             '<div class="controls-legend">' +
@@ -1996,9 +2880,6 @@
     let sunLight = null;
     let fillLight = null;
     let skyDome = null;
-    let sunMesh = null;
-    let moonMesh = null;
-    let starField = null;
     let roofGroup = null;
     let candleLights = [];
     let candleHalos = [];
@@ -2006,6 +2887,7 @@
     let seasonCtx = null;
     let monkPhysics = { obstacles: [], floors: [] };
     let currentSeasonProgress = 1.0;
+    let currentWeatherMode = 'auto';
     let currentPhase = 'day';
     const sunDirVec = new THREE.Vector3(100, 155, 76);
     let lastShadowHalf = 155;
@@ -2086,6 +2968,10 @@
         const vpWantsRoofGhost = !!(ghostSpec && ghostSpec.roof);
         const shouldHideRoof = toggleStartsVisible ? (toggleActive || vpWantsRoofGhost) : !toggleActive;
         roofGroup.visible = !shouldHideRoof;
+      }
+      if (seasonCtx) {
+        const roofClosed = !!(roofGroup && roofGroup.visible && !seasonCtx.isOpenRuin);
+        seasonCtx.uniforms.uHasShelter.value = roofClosed ? 1.0 : 0.0;
       }
 
       if (viewEl) {
@@ -2178,6 +3064,8 @@
       scene.background = new THREE.Color(cfg.bg);
       scene.fog.color.setHex(cfg.fog);
       scene.fog.density = cfg.fogD;
+      if (seasonCtx) seasonCtx.baseFogDensity = cfg.fogD;
+      if (skyDome) skyDome.sceneRef = scene;
       hemiLight.color.setHex(cfg.hSky);
       hemiLight.groundColor.setHex(cfg.hG);
       hemiLight.intensity = cfg.hI;
@@ -2209,10 +3097,11 @@
       for (let i = 0; i < stainedGlassMats.length; i++) {
         stainedGlassMats[i].mat.emissiveIntensity = Math.min(1.15, stainedGlassMats[i].base * cfg.glassMult);
       }
-      sunMesh.visible = cfg.sunV;
-      sunMesh.position.set(cfg.sPos[0] * 1.4, Math.max(24, cfg.sPos[1] * 1.3), cfg.sPos[2] * 1.4);
-      moonMesh.visible = cfg.moonV;
-      starField.material.opacity = cfg.starOp;
+      if (skyDome && skyDome.material && skyDome.material.uniforms) {
+        skyDome.material.uniforms.uSunVis.value  = cfg.sunV ? 1.0 : 0.0;
+        skyDome.material.uniforms.uMoonVis.value = cfg.moonV ? 1.0 : 0.0;
+        skyDome.material.uniforms.uStarAmt.value = cfg.starOp;
+      }
       if (monkLanternLight) {
         monkLanternLight.intensity = phase === 'night' ? 3.2 : (phase === 'dusk' ? 2.2 : 0.8);
       }
@@ -2299,6 +3188,7 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, true);
+      if (_sharedPost) _sharedPost.resize(w, h);
     }
 
     function tick(nowMs) {
@@ -2382,7 +3272,7 @@
       }
 
       updateDynamicShadowFrustum();
-      renderer.render(scene, camera);
+      renderWithRealismPipeline(scene, camera, currentPhase, skyDome);
       updateHotspotPins();
     }
 
@@ -2398,17 +3288,47 @@
       orbit.target = new THREE.Vector3(initialVp.target[0], initialVp.target[1], initialVp.target[2]);
       orbit.tTarget = orbit.target.clone();
 
-      /* Attach pointer/wheel controls to hostEl (stays valid across shared canvas moves!) */
+      /* Multi-touch & desktop pointer controls (Orbit, Pan, Pinch-Zoom, Two-Finger Pan) */
+      const activePtrs = new Map();
+      let pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
+      hostEl.style.touchAction = 'none';
       hostEl.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
       hostEl.addEventListener('pointerdown', function (ev) {
-        lastPX = ev.clientX; lastPY = ev.clientY;
+        activePtrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
         try { hostEl.setPointerCapture(ev.pointerId); } catch (e) {}
-        if (monkMode) dragMode = 'monk';
-        else if (ev.button === 2 || ev.shiftKey) dragMode = 'pan';
-        else dragMode = 'orbit';
+        if (activePtrs.size === 2) {
+          const pts = Array.from(activePtrs.values());
+          pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+          pinchMidY = (pts[0].y + pts[1].y) * 0.5;
+          dragMode = 'pinch';
+        } else if (activePtrs.size === 1) {
+          lastPX = ev.clientX; lastPY = ev.clientY;
+          if (monkMode) dragMode = 'monk';
+          else if (ev.button === 2 || ev.shiftKey) dragMode = 'pan';
+          else dragMode = 'orbit';
+        }
       });
       hostEl.addEventListener('pointermove', function (ev) {
-        if (!dragMode) return;
+        if (!activePtrs.has(ev.pointerId)) return;
+        activePtrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (activePtrs.size === 2 && !monkMode) {
+          const pts = Array.from(activePtrs.values());
+          const dNow = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const mX = (pts[0].x + pts[1].x) * 0.5, mY = (pts[0].y + pts[1].y) * 0.5;
+          if (pinchDist > 8 && dNow > 8) {
+            orbit.tRadius = Math.max(8, Math.min(440, orbit.tRadius * (pinchDist / dNow)));
+          }
+          const dx = mX - pinchMidX, dy = mY - pinchMidY;
+          const s = orbit.tRadius * 0.0016;
+          const rx = Math.cos(orbit.tTheta), rz = -Math.sin(orbit.tTheta);
+          const fx = -Math.sin(orbit.tTheta), fz = -Math.cos(orbit.tTheta);
+          orbit.tTarget.x = Math.max(-320, Math.min(320, orbit.tTarget.x - dx * s * rx + dy * s * fx));
+          orbit.tTarget.z = Math.max(-320, Math.min(320, orbit.tTarget.z - dx * s * rz + dy * s * fz));
+          pinchDist = dNow; pinchMidX = mX; pinchMidY = mY;
+          return;
+        }
+        if (!dragMode || dragMode === 'pinch') return;
         const dx = ev.clientX - lastPX, dy = ev.clientY - lastPY;
         lastPX = ev.clientX; lastPY = ev.clientY;
         if (dragMode === 'monk') {
@@ -2425,7 +3345,15 @@
           orbit.tTarget.z = Math.max(-320, Math.min(320, orbit.tTarget.z - dx * s * rz + dy * s * fz));
         }
       });
-      const stopDrag = function () { dragMode = null; };
+      const stopDrag = function (ev) {
+        activePtrs.delete(ev.pointerId);
+        if (activePtrs.size === 0) dragMode = null;
+        else if (activePtrs.size === 1) {
+          const rem = Array.from(activePtrs.values())[0];
+          lastPX = rem.x; lastPY = rem.y;
+          dragMode = monkMode ? 'monk' : 'orbit';
+        }
+      };
       hostEl.addEventListener('pointerup', stopDrag);
       hostEl.addEventListener('pointercancel', stopDrag);
       hostEl.addEventListener('wheel', function (ev) {
@@ -2525,6 +3453,43 @@
       const monkBtn = viewEl.querySelector('[data-action="monk-mode"]');
       if (monkBtn) monkBtn.addEventListener('click', function () { setMonkMode(!monkMode); });
 
+      /* Illuminated PNG Postcard Export (Renders fresh frame + parchment caption banner) */
+      const postBtn = viewEl.querySelector('[data-action="capture-postcard"]');
+      if (postBtn) {
+        postBtn.addEventListener('click', function () {
+          const renderer = _sharedRenderer;
+          if (!renderer || !scene || !camera) return;
+          renderWithRealismPipeline(scene, camera, currentPhase, skyDome);
+          const glCanvas = renderer.domElement;
+          const w = glCanvas.width, h = glCanvas.height;
+          const out = document.createElement('canvas');
+          out.width = w; out.height = h;
+          const g = out.getContext('2d');
+          g.drawImage(glCanvas, 0, 0, w, h);
+          const barH = Math.max(66, Math.round(h * 0.11));
+          g.fillStyle = 'rgba(244, 234, 210, 0.92)';
+          g.fillRect(0, h - barH, w, barH);
+          g.strokeStyle = '#b88b2e'; g.lineWidth = Math.max(2, Math.round(h * 0.004));
+          g.beginPath(); g.moveTo(0, h - barH); g.lineTo(w, h - barH); g.stroke();
+          g.fillStyle = '#241c15';
+          g.font = 'bold ' + Math.max(18, Math.round(barH * 0.36)) + 'px Georgia, serif';
+          g.fillText(shrine.name, 26, h - Math.round(barH * 0.54));
+          g.fillStyle = '#6c3828';
+          g.font = 'italic ' + Math.max(13, Math.round(barH * 0.24)) + 'px Georgia, serif';
+          const phaseTxt = (document.getElementById('horo-phase-label') || {}).textContent || 'Sext';
+          const seaTxt = (document.getElementById('dock-season-label') || {}).textContent || 'Summer';
+          g.fillText(shrine.dedication + '  ·  ' + phaseTxt + '  ·  ' + seaTxt, 26, h - Math.round(barH * 0.20));
+          g.textAlign = 'right'; g.fillStyle = '#7c6438';
+          g.fillText('Peregrinatio in Terram Sanctorum', w - 26, h - Math.round(barH * 0.34));
+          try {
+            const link = document.createElement('a');
+            link.download = 'pilgrim-' + id + '-postcard.png';
+            link.href = out.toDataURL('image/png');
+            link.click();
+          } catch (e) {}
+        });
+      }
+
       viewEl.querySelectorAll('.monk-dpad button[data-move]').forEach(function (btn) {
         const dir = btn.getAttribute('data-move');
         btn.addEventListener('pointerdown', function () { keys[dir] = true; });
@@ -2599,8 +3564,8 @@
       sunLight.position.set(100, 155, 76);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.bias = -0.0004;
-      sunLight.shadow.normalBias = 0.06;
+      sunLight.shadow.bias = -0.00025;
+      sunLight.shadow.normalBias = 0.035;
       sunLight.shadow.camera.near = 18;
       sunLight.shadow.camera.far = 480;
       const sd = 155;
@@ -2609,27 +3574,12 @@
       scene.add(sunLight);
       scene.add(sunLight.target);
 
-      fillLight = new THREE.DirectionalLight(0xadc6e0, 0.26);
+      fillLight = new THREE.DirectionalLight(0xadc6e0, 0.28);
       fillLight.position.set(-70, 85, -55);
       scene.add(fillLight);
 
       skyDome = createAtmosphericSkyDome();
       scene.add(skyDome.mesh);
-
-      sunMesh = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 20), new THREE.MeshBasicMaterial({ color: 0xffe69c }));
-      sunMesh.position.set(180, 160, -140); scene.add(sunMesh);
-      moonMesh = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 20), new THREE.MeshBasicMaterial({ color: 0xf4f0d8 }));
-      moonMesh.position.set(-165, 145, -155); scene.add(moonMesh);
-
-      const starPos = [];
-      for (let i = 0; i < 600; i++) {
-        const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * 0.46, r = 360 + Math.random() * 45;
-        starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 20, r * Math.sin(ph) * Math.sin(th));
-      }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-      starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xf7edd0, size: 1.9, transparent: true, opacity: 0 }));
-      scene.add(starField);
 
       const mat = makeDefaultPalette();
       if (!spec.customGround) {
@@ -2669,6 +3619,7 @@
 
       spec.build({
         scene: scene, body: body, roof: roofGroup, mat: mat,
+        arch: P.ARCH_KIT,
         addBox: addBox, addSpire: addSpire, addShellBox: addShellBox, addShellMesh: addShellMesh,
         addCandle: addCandle, createGableRoof: createGableRoof, createLeanToRoof: createLeanToRoof,
         createRibArch: createRibArch, makeAshlarTexture: makeAshlarTexture,
@@ -2677,11 +3628,36 @@
         makeGospelsFolioTexture: makeGospelsFolioTexture
       });
       Object.keys(shellGroups).forEach(function (name) { body.add(shellGroups[name].group); });
+      /* Global Architectural Refinement: Seal All Roofs/Gables & Add 3D Recessed Window Reveals */
+      sealRoofsAndGablesGlobally(body, mat.trim, mat.lead);
+      upgradeWindowRevealsGlobally(body, shellGroups, mat.trim, cloneMatForShell);
 
       seasonCtx = createSeasonContext(scene);
       seasonCtx.targetProgress = currentSeasonProgress;
       seasonCtx.currentProgress = currentSeasonProgress;
+      seasonCtx.weatherMode = currentWeatherMode;
       enhancePrecinctAndAtmosphere(scene, body, !!spec.customGround, seasonCtx, id);
+      /* Compute roof shelter volume + add dark underside roof light-blocker (prevents low-angle seam leaks!) */
+      if (roofGroup && !seasonCtx.isOpenRuin) {
+        const rBox = new THREE.Box3().setFromObject(roofGroup);
+        if (!rBox.isEmpty()) {
+          seasonCtx.uniforms.uShelterMin.value.set(rBox.min.x + 1.2, rBox.min.y + 0.5, rBox.min.z + 1.2);
+          seasonCtx.uniforms.uShelterMax.value.set(rBox.max.x - 1.2, rBox.max.y, rBox.max.z - 1.2);
+          seasonCtx.uniforms.uHasShelter.value = roofGroup.visible ? 1.0 : 0.0;
+          /* Invisible to upward/interior camera if needed, casts solid shadow downward to seal gable/wall seams */
+          const rw = Math.max(4, (rBox.max.x - rBox.min.x) - 3.0);
+          const rd = Math.max(4, (rBox.max.z - rBox.min.z) * 0.42);
+          const blocker = new THREE.Mesh(
+            new THREE.PlaneGeometry(rw, rd),
+            new THREE.MeshStandardMaterial({ color: 0x3b342b, roughness: 0.96, side: THREE.DoubleSide })
+          );
+          blocker.rotation.x = Math.PI / 2;
+          blocker.position.set((rBox.min.x + rBox.max.x) * 0.5, rBox.min.y + 0.25, (rBox.min.z + rBox.max.z) * 0.5);
+          blocker.castShadow = true;
+          blocker.receiveShadow = false;
+          roofGroup.add(blocker);
+        }
+      }
       stainedGlassMats = [];
       enhanceSceneMaterials(scene, renderer, stainedGlassMats, seasonCtx, id);
       monkPhysics = buildMonkPhysics(body, scene);
@@ -2709,16 +3685,17 @@
     function disposeSceneInstance() {
       if (!sceneBuilt) return;
       disposeSceneTree(scene);
-      scene = camera = hemiLight = sunLight = fillLight = skyDome = sunMesh = moonMesh = starField = roofGroup = monkGroup = monkLanternLight = seasonCtx = null;
+      scene = camera = hemiLight = sunLight = fillLight = skyDome = roofGroup = monkGroup = monkLanternLight = seasonCtx = null;
       candleLights = []; candleHalos = []; stainedGlassMats = [];
       shellGroups = {}; shellTargets = {}; monkPhysics = { obstacles: [], floors: [] };
       sceneBuilt = false;
     }
 
     const controller = {
-      enter: function (phase, seasonProgress) {
+      enter: function (phase, seasonProgress, weatherMode) {
         currentPhase = phase || currentPhase;
         if (typeof seasonProgress === 'number') currentSeasonProgress = seasonProgress;
+        if (typeof weatherMode === 'string') currentWeatherMode = weatherMode;
         bindUiOnce();
         buildSceneInstance();
         active = true;
@@ -2759,14 +3736,20 @@
         if (_activeTickFn === tick) _activeTickFn = null;
         setMonkMode(false);
         hotspotsVisible = false;
+        toggleActive = false;
+        manualGhostAll = false;
         if (viewEl) {
           viewEl.classList.remove('active');
           const hsL = viewEl.querySelector('.hotspot-layer');
           const hsP = viewEl.querySelector('.hotspot-popover');
           const hsB = viewEl.querySelector('[data-action="hotspots-toggle"]');
+          const lyrB = viewEl.querySelector('[data-action="layer-toggle"]');
+          const ghoB = viewEl.querySelector('[data-action="ghost-walls"]');
           if (hsL) hsL.classList.add('hidden');
           if (hsP) hsP.classList.add('hidden');
           if (hsB) hsB.classList.remove('active');
+          if (lyrB) lyrB.classList.remove('active');
+          if (ghoB) ghoB.classList.remove('active');
         }
         disposeSceneInstance();
         if (P.AUDIO && typeof P.AUDIO.setEnvironment === 'function') P.AUDIO.setEnvironment('map');
@@ -2779,6 +3762,11 @@
         if (typeof seasonProgress !== 'number') return;
         currentSeasonProgress = seasonProgress;
         if (seasonCtx) seasonCtx.targetProgress = seasonProgress;
+      },
+      setWeather: function (weatherMode) {
+        if (typeof weatherMode !== 'string') return;
+        currentWeatherMode = weatherMode;
+        if (seasonCtx) seasonCtx.weatherMode = weatherMode;
       }
     };
 
