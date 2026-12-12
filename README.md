@@ -14,7 +14,8 @@ Released under the [MIT License](./LICENSE).
 ## Overview
 
 *Peregrinatio in Terram Sanctorum* presents historic Christian pilgrimage sites of the British Isles in the visual idiom of Insular illuminated manuscripts. The project pairs a navigable medieval map with individual shrine folios and interactive 3D architectural studies.
-* 'You are the light of the world. A city that is set on a hill cannot be hidden.' (Matthew 5:14)
+
+> “You are the light of the world. A city that is set on a hill cannot be hidden.” (Matthew 5:14)
 
 ## Features
 
@@ -40,49 +41,54 @@ Released under the [MIT License](./LICENSE).
 | **Active Map + Folio** | 19 | Iona Abbey, Whithorn Priory, St Andrews Cathedral, Lindisfarne, Hexham Abbey, York Minster, Beverley Minster, Down Cathedral, St Winefride's Well, Walsingham (Anglican), Slipper Chapel (Catholic), Ely Cathedral, St Davids Cathedral, St Albans Cathedral, Westminster Abbey, Winchester Cathedral, Glastonbury Abbey, Aylesford Priory, Canterbury Cathedral |
 | **Development Slots** | 5 | Glasgow Cathedral, Bardsey Island (Ynys Enlli), Bury St Edmunds Abbey, Worcester Cathedral, Chichester Cathedral |
 
+## Repository Structure
+
+All JavaScript modules attach to the `window.Peregrinatio` namespace and load with `defer`, requiring no build tools or bundlers for either GitHub Pages or local preview.
+
+```text
+.
+├── index.html             # Application shell, semantic views & global HUD
+├── LICENSE                # MIT License (Hilda Xiao)
+├── README.md              # Project overview, shrine roster & deployment guide
+├── css/
+│   └── style.css          # Lindisfarne Gospels palette, 4-state liturgical theming & responsive layout
+└── js/
+    ├── app.js             # Hash router, 4-state Horologium clock, dock controls & folio renderer
+    ├── data/
+    │   └── shrines.js     # 20 active shrines, 5 development slots, patron saint icons & Durham saints
+    ├── modules/
+    │   ├── audio.js       # Web Audio Dorian sacred chant (4 rotating hymns) & canonical church bells
+    │   └── map.js         # Illuminated SVG cartography & damped pan/zoom engine
+    └── scenes/
+        └── durham.js      # Full-viewport 1:1 m Three.js Durham Cathedral, cloisters & Walk as Monk mode
+```
+
 ## Running Locally & Deploying
 
 No build tools or package installation are required.
 
 ### Local Preview
+
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone [https://github.com/saturnvoyage/pilgrim.git](https://github.com/saturnvoyage/pilgrim.git)
+cd pilgrim
 python3 -m http.server 8000
 ```
+
 Open `http://localhost:8000` in your browser.
 
 ### GitHub Pages Deployment
-1. Push `index.html` (and any split assets) to the `main` branch.
+
+1. Upload or push the repository files and folders (`index.html`, `css/`, `js/`, `LICENSE`, `README.md`) to the root of the `main` branch.
 2. In your repository, go to **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, select `main` and `/ (root)`, and click **Save**.
 
-## Planned Modular Architecture
+## Adding Future Shrines
 
-The current prototype ships as a single self-contained `index.html` organized into six internal namespaces (`DATA`, `THEME`, `AUDIO`, `MAP`, `SCENE`, `APP`). Before adding additional 3D shrines, the recommended repository layout is:
-
-```text
-.
-├── index.html
-├── LICENSE
-├── README.md
-├── css/
-│   └── style.css
-└── js/
-    ├── app.js
-    ├── data/
-    │   └── shrines.js
-    ├── modules/
-    │   ├── audio.js
-    │   ├── folio.js
-    │   ├── map.js
-    │   └── theme.js
-    └── scenes/
-        └── durham.js
-```
+- **Activate a planned development slot:** Open `js/data/shrines.js`, change `status: 'planned'` to `status: 'active'`, and add `icon`, `history`, and `quote` fields.
+- **Add a new 3D cathedral:** Create `js/scenes/<shrine>.js`, load it with `defer` in `index.html`, set `has3D: true` on its entry in `js/data/shrines.js`, and add its route inside `handleRoute()` in `js/app.js`.
 
 ## External Dependencies
 
 - [Three.js (r128)](https://threejs.org/) — 3D WebGL rendering for cathedral scenes (loaded via CDN).
 - [Google Fonts](https://fonts.google.com/) — `Uncial Antiqua`, `Cinzel Decorative`, `Cinzel`, and `EB Garamond`.
-
