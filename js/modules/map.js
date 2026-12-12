@@ -99,6 +99,10 @@
   const pointers = new Map();
   let isDragging = false;
   let dragMoved = false;
+  let capturedPointerId = null;
+  let pointerDownShrine = null;
+  let suppressNextClick = false;
+  let activeCardShrine = null;
   let startX = 0, startY = 0;
   let lastX = 0, lastY = 0;
   let pinchStartDist = 0;
@@ -223,6 +227,9 @@
       const inner = el('g', { class: 'shrine-inner' }, g);
       counterScaleNodes.push(inner);
 
+      /* Generous invisible hit target so medallions and planned slots click reliably */
+      el('circle', { cx: 0, cy: 0, r: 21, fill: 'transparent', 'pointer-events': 'all' }, inner);
+
       if (shrine.status === 'planned') {
         el('circle', { cx: 0, cy: 0, r: 10.5, class: 'shrine-planned-ring' }, inner);
         el('path', { d: 'M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z', class: 'shrine-planned-star' }, inner);
@@ -245,12 +252,16 @@
         iconHolder.innerHTML = P.DATA.SAINT_ICONS[shrine.icon] || P.DATA.SAINT_ICONS.celticCross;
       }
 
-      const openCard = function (ev) {
-        if (dragMoved) return;
+      g.setAttribute('data-shrine-id', shrine.id);
+      g.addEventListener('click', function (ev) {
+        if (dragMoved || suppressNextClick) return;
         ev.stopPropagation();
         showShrineCard(shrine);
-      };
-      g.addEventListener('click', openCard);
+      });
+      g.addEventListener('dblclick', function (ev) {
+        ev.stopPropagation();
+        navigateToShrine(shrine);
+      });
       g.addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
@@ -300,9 +311,24 @@
   }
 
   /* Shrine Card UI */
+  function shrineHref(shrine) {
+    return '#shrine/' + shrine.id;
+  }
+
+  function navigateToShrine(shrine) {
+    if (!shrine) return;
+    const href = shrineHref(shrine);
+    if (P.APP && typeof P.APP.navigate === 'function') {
+      P.APP.navigate(href);
+    } else {
+      global.location.hash = href;
+    }
+  }
+
   function showShrineCard(shrine) {
     const card = document.getElementById('map-card');
     if (!card) return;
+    activeCardShrine = shrine;
     document.getElementById('map-card-tradition').textContent =
       shrine.status === 'planned' ? 'In Preparation · Development Slot' : shrine.tradition;
     document.getElementById('map-card-name').textContent = shrine.name;
@@ -317,15 +343,13 @@
     iconBox.innerHTML = '<svg viewBox="-12 -12 24 24" width="30" height="30">' + iconSvg + '</svg>';
 
     const cta = document.getElementById('map-card-link');
+    cta.href = shrineHref(shrine);
     if (shrine.has3D) {
-      cta.href = '#shrine/durham';
       cta.textContent = 'Enter 3D Sanctuary →';
-      cta.classList.remove('hidden');
     } else {
-      cta.href = '#shrine/' + shrine.id;
       cta.textContent = shrine.status === 'planned' ? 'View Slot Note →' : 'Open Manuscript Folio →';
-      cta.classList.remove('hidden');
     }
+    cta.classList.remove('hidden');
     card.classList.remove('hidden');
   }
 
@@ -376,17 +400,19 @@
     viewportEl.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      viewportEl.setPointerCapture(ev.pointerId);
 
       if (pointers.size === 1) {
+        const hitNode = ev.target.closest ? ev.target.closest('.shrine-node') : null;
+        pointerDownShrine = hitNode ? P.DATA.getShrineById(hitNode.getAttribute('data-shrine-id')) : null;
         isDragging = true;
         dragMoved = false;
+        capturedPointerId = null;
         startX = lastX = ev.clientX;
         startY = lastY = ev.clientY;
         cam.vx = 0;
         cam.vy = 0;
-        viewportEl.classList.add('dragging');
       } else if (pointers.size === 2) {
+        pointerDownShrine = null;
         const pts = Array.from(pointers.values());
         pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         pinchStartScale = cam.tScale;
@@ -410,9 +436,18 @@
       }
 
       if (!isDragging) return;
-      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
+      if (!dragMoved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
         dragMoved = true;
+        pointerDownShrine = null;
+        viewportEl.classList.add('dragging');
+        /* Capture only AFTER drag threshold so normal clicks keep their .shrine-node target */
+        try {
+          viewportEl.setPointerCapture(ev.pointerId);
+          capturedPointerId = ev.pointerId;
+        } catch (e) {}
       }
+      if (!dragMoved) return;
+
       const p0 = clientToSvg(lastX, lastY);
       const p1 = clientToSvg(ev.clientX, ev.clientY);
       const dx = p1.x - p0.x;
@@ -428,14 +463,23 @@
 
     const endPointer = function (ev) {
       pointers.delete(ev.pointerId);
+      if (capturedPointerId === ev.pointerId) {
+        try { viewportEl.releasePointerCapture(ev.pointerId); } catch (e) {}
+        capturedPointerId = null;
+      }
       if (pointers.size === 0) {
+        const tappedShrine = !dragMoved ? pointerDownShrine : null;
+        pointerDownShrine = null;
         isDragging = false;
         viewportEl.classList.remove('dragging');
-        /* Release inertia */
         if (dragMoved) {
           cam.tx += cam.vx * 6;
           cam.ty += cam.vy * 6;
           clampTarget();
+        } else if (tappedShrine) {
+          showShrineCard(tappedShrine);
+          suppressNextClick = true;
+          global.setTimeout(function () { suppressNextClick = false; }, 60);
         }
         global.setTimeout(function () { dragMoved = false; }, 30);
       }
@@ -451,18 +495,34 @@
       zoomAroundPoint(factor, pt.x, pt.y);
     }, { passive: false });
 
-    /* Double-click zoom */
+    /* Double-click empty map to zoom (double-clicking a shrine opens its page directly) */
     viewportEl.addEventListener('dblclick', function (ev) {
+      if (ev.target.closest && ev.target.closest('.shrine-node')) return;
       const pt = clientToSvg(ev.clientX, ev.clientY);
       zoomAroundPoint(1.55, pt.x, pt.y);
     });
 
     /* Click empty sea to close card */
     viewportEl.addEventListener('click', function (ev) {
-      if (!dragMoved && !ev.target.closest('.shrine-node')) {
+      if (!dragMoved && !suppressNextClick && (!ev.target.closest || !ev.target.closest('.shrine-node'))) {
         hideShrineCard();
       }
     });
+
+    /* Guarantee card CTA link routes cleanly even if hash already matches */
+    const cardLink = document.getElementById('map-card-link');
+    if (cardLink) {
+      cardLink.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        if (activeCardShrine) {
+          navigateToShrine(activeCardShrine);
+        } else if (P.APP && typeof P.APP.navigate === 'function') {
+          P.APP.navigate(cardLink.getAttribute('href'));
+        } else {
+          global.location.hash = cardLink.getAttribute('href');
+        }
+      });
+    }
 
     /* Keyboard navigation */
     viewportEl.addEventListener('keydown', function (ev) {
