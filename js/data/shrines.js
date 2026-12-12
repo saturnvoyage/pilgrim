@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DATA: 21 Active Christian Shrines (5 Interactive 3D) + 5 Planned Development Slots,
+   DATA: 5 Interactive 3D Sanctuaries + 21 Shrines In Development,
    Patron Saint Icons, Medieval Cities, Pilgrimage Roads & Durham Saints
    ========================================================================== */
 (function (global) {
@@ -30,7 +30,7 @@
     becket: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><line x1="-6" y1="6" x2="6" y2="-2" stroke="#241c15" stroke-width="1.6" stroke-linecap="round"/>'
   };
 
-  /* 21 Active Shrines (5 Interactive 3D) + 5 Planned Development Slots */
+  /* 5 Interactive 3D Sanctuaries + 21 Shrines In Development */
   const SHRINES = [
     {
       id: 'iona',
@@ -41,7 +41,7 @@
       dedication: 'St Columba of Iona (Colum Cille)',
       founded: 'AD 563',
       icon: 'dove',
-      status: 'active',
+      status: 'development',
       x: 342, y: 406,
       summary: 'Founded by St Columba in AD 563, Iona became the radiant cradle of Gaelic monasticism, missionary outreach to Northumbria, and Insular manuscript illumination.',
       history: 'Crossing from Ireland with twelve companions, Columba established a monastic community whose scriptorium helped shape the Insular gospel tradition. Destroyed repeatedly by Viking raids and rebuilt as a Benedictine abbey around 1200, Iona endures as an ecumenical sanctuary of prayer and pilgrimage.',
@@ -56,7 +56,7 @@
       dedication: 'St Andrew the Apostle',
       founded: 'c. 1158 (shrine earlier)',
       icon: 'saltire',
-      status: 'active',
+      status: 'development',
       x: 562, y: 416,
       summary: 'Scotland’s greatest medieval cathedral, housing relics of St Andrew the Apostle and drawing pilgrims from across Northern Europe.',
       history: 'Venerated since Pictish times as Kinrymont, St Andrews became the ecclesiastical capital of medieval Scotland. Its colossal Romanesque and Gothic cathedral—once over 119 metres long—stood above the North Sea until the Scottish Reformation of 1559.',
@@ -71,7 +71,7 @@
       dedication: 'St Ninian (Candida Casa)',
       founded: 'Late 4th / 5th century',
       icon: 'chirho',
-      status: 'active',
+      status: 'development',
       x: 454, y: 586,
       summary: 'Site of St Ninian’s Candida Casa (“Shining White House”), among the earliest documented Christian foundations in Scotland.',
       history: 'Recorded by the Venerable Bede as a stone church dedicated to St Martin of Tours, Whithorn grew into a royal pilgrimage shrine frequented by Scottish monarchs including King James IV, who journeyed there on foot.',
@@ -102,7 +102,7 @@
       dedication: 'St Andrew & St Wilfrid',
       founded: 'AD 674',
       icon: 'crypt',
-      status: 'active',
+      status: 'development',
       x: 598, y: 562,
       summary: 'Built by St Wilfrid from reused Roman stones of Hadrian’s Wall; preserves one of the finest surviving Anglo-Saxon relic crypts in Britain.',
       history: 'Dedicated to St Andrew, Wilfrid’s basilica astonished contemporaries for its subterranean stone chambers and spiral staircases. The seventh-century crypt still survives beneath the abbey choir alongside the Anglo-Saxon Frith Stool of sanctuary.',
@@ -133,7 +133,7 @@
       dedication: 'St Patrick, St Brigid & St Columba',
       founded: '5th century tradition (Abbey 1183)',
       icon: 'shamrock',
-      status: 'active',
+      status: 'development',
       x: 344, y: 632,
       summary: 'Standing on the Hill of Down in Ulster, traditionally revered as the burial hill of St Patrick alongside St Brigid and St Columba.',
       history: 'From the early monastic church at Saul nearby to the Benedictine abbey established by John de Courcy in 1183, Downpatrick became Ulster’s foremost pilgrimage hill, marked today by a massive Mourne granite slab inscribed “PATRIC”.',
@@ -164,7 +164,7 @@
       dedication: 'St John of Beverley',
       founded: 'c. AD 700',
       icon: 'sanctuary',
-      status: 'active',
+      status: 'development',
       x: 726, y: 706,
       summary: 'Gothic masterpiece housing the tomb of St John of Beverley—teacher of Bede—and famed across medieval England for its sanctuary right.',
       history: 'Founded by St John, Bishop of Hexham and York, Beverley Minster became a celebrated royal pilgrimage site after King Athelstan and later King Henry V attributed victory at Agincourt to St John’s intercession.',
@@ -179,7 +179,7 @@
       dedication: 'St Winefride (Gwenffrewi), Virgin & Martyr',
       founded: '7th century (Well-house c. 1500)',
       icon: 'well',
-      status: 'active',
+      status: 'development',
       x: 526, y: 762,
       summary: 'A healing spring enclosed by a splendid late-Gothic vaulted well-house, notable for unbroken pilgrimage across more than thirteen centuries.',
       history: 'According to medieval Welsh tradition, the spring burst forth where the seventh-century martyr Winefride was struck down and restored to life through St Beuno’s prayers. Even after the Reformation, pilgrims continued to gather quietly at its waters.',
@@ -194,7 +194,7 @@
       dedication: 'Our Lady of Walsingham (The Holy House)',
       founded: 'AD 1061 (Restored 1931)',
       icon: 'lily',
-      status: 'active',
+      status: 'development',
       x: 824, y: 822,
       summary: 'Rooted in Richeldis de Faverches’s 1061 vision of the Holy House of Nazareth, earning medieval England the title “Our Lady’s Dowry”.',
       history: 'Second only to Canterbury among medieval English shrines, Walsingham welcomed kings, peasants, and Erasmus alike before its destruction in 1538. Restored in the twentieth century, it draws pilgrims to the Holy House and well for healing and prayer.',
@@ -209,7 +209,7 @@
       dedication: 'St Catherine of Alexandria & Our Lady of Walsingham',
       founded: 'c. 1340',
       icon: 'starMary',
-      status: 'active',
+      status: 'development',
       x: 816, y: 846,
       summary: 'Fourteenth-century wayside chapel where medieval pilgrims removed their shoes before walking the final Holy Mile barefoot into Walsingham.',
       history: 'Surviving the Dissolution as a barn and forge, the Decorated Gothic chapel was restored in 1897 and designated the Catholic National Shrine of Our Lady in 1934.',
@@ -224,7 +224,7 @@
       dedication: 'The Holy Trinity & St Etheldreda (Æthelthryth)',
       founded: 'AD 673',
       icon: 'crownAbbess',
-      status: 'active',
+      status: 'development',
       x: 774, y: 888,
       summary: '“The Ship of the Fens”, crowned by its matchless fourteenth-century timber Octagon Lantern above the monastery founded by St Etheldreda.',
       history: 'Queen Æthelthryth founded a double monastery on the Isle of Ely in AD 673. Her incorrupt shrine drew centuries of pilgrims across the marshland causeways, funding one of medieval England’s boldest feats of engineering.',
@@ -255,7 +255,7 @@
       dedication: 'St David (Dewi Sant), Patron of Wales',
       founded: '6th century',
       icon: 'davidCross',
-      status: 'active',
+      status: 'development',
       x: 378, y: 940,
       summary: 'Tucked in the sheltered valley of Glyn Rhosyn on the western tip of Wales; medieval Christendom reckoned two pilgrimages here equal to one to Rome.',
       history: 'St David established an austere monastic community living on bread, herbs, and water. The purple-sandstone cathedral begun in 1181 still houses his restored medieval shrine beside the ruins of the Bishop’s Palace.',
@@ -270,7 +270,7 @@
       dedication: 'St Alban, Protomartyr of Britain',
       founded: 'c. AD 300 site (Abbey AD 793)',
       icon: 'palmSword',
-      status: 'active',
+      status: 'development',
       x: 732, y: 966,
       summary: 'Built of Roman bricks from Verulamium on the hill where Britain’s first recorded Christian martyr gave his life to shelter a fugitive priest.',
       history: 'Venerated since late antiquity and visited by St Germanus of Auxerre in AD 429, St Albans preserves England’s longest medieval nave and a reassembled fourteenth-century Purbeck marble pedestal shrine.',
@@ -285,7 +285,7 @@
       dedication: 'St Peter & Shrine of St Edward the Confessor',
       founded: 'AD 960 / 1065 (Rebuilt 1245)',
       icon: 'ringCrown',
-      status: 'active',
+      status: 'development',
       x: 746, y: 1004,
       summary: 'Centred on the jewel-like Cosmati mosaic shrine of King Edward the Confessor, the only major medieval saint’s tomb in England to retain its relics.',
       history: 'Rebuilt by King Henry III in French Rayonnant Gothic specifically to honour St Edward, the abbey unites royal coronation liturgy with Benedictine pilgrimage around the Confessor’s Chapel.',
@@ -300,7 +300,7 @@
       dedication: 'The Holy Trinity, St Peter, St Paul & St Swithun',
       founded: 'AD 648 (Cathedral begun 1079)',
       icon: 'mitreRain',
-      status: 'active',
+      status: 'development',
       x: 662, y: 1054,
       summary: 'Ancient Wessex seat housing the shrine of humble ninth-century Bishop St Swithun and the starting point of the Pilgrims’ Way to Canterbury.',
       history: 'Bishop Swithun asked to be buried outdoors where passers-by might tread and rain fall upon his grave; his translation inside the Old Minster in 971 sparked an immense medieval pilgrimage cult.',
@@ -315,7 +315,7 @@
       dedication: 'St Mary the Virgin, St Patrick & St Dunstan',
       founded: 'Early Christian / 7th century',
       icon: 'chalice',
-      status: 'active',
+      status: 'development',
       x: 562, y: 1044,
       summary: 'The evocative ruins of Britain’s most storied early abbey, shaped by St Dunstan’s tenth-century monastic reform and legends of the earliest British Church.',
       history: 'Revered across medieval Europe as the “Old Church” of wattle dedicated to the Virgin Mary, Glastonbury rose to unmatched splendour before the martyrdom of its last abbot, Blessed Richard Whiting, in 1539.',
@@ -330,7 +330,7 @@
       dedication: 'Our Lady of Mount Carmel & St Simon Stock',
       founded: 'AD 1242 (Restored 1949)',
       icon: 'scapular',
-      status: 'active',
+      status: 'development',
       x: 794, y: 1030,
       summary: 'First Carmelite priory founded in Europe after the order’s arrival from the Holy Land, intimately linked with St Simon Stock.',
       history: 'Returned to the Carmelite friars in 1949 after four centuries of private ownership, Aylesford’s medieval courtyards and open-air pilgrimage shrine stand beside the River Medway along the road to Canterbury.',
@@ -353,7 +353,7 @@
       quote: 'For the name of Jesus and the protection of the Church, I am ready to embrace death. — St Thomas Becket'
     },
 
-    /* ---------------- 5 DEVELOPMENT SLOTS (In Preparation) ---------------- */
+    /* ---------------- ADDITIONAL SHRINES IN DEVELOPMENT ---------------- */
     {
       id: 'glasgow',
       name: 'Glasgow Cathedral',
@@ -362,7 +362,7 @@
       tradition: 'Celtic / Medieval Heritage',
       dedication: 'St Mungo (Kentigern)',
       founded: '6th century (Cathedral 1136)',
-      status: 'planned',
+      status: 'development',
       x: 468, y: 472,
       summary: 'Development slot reserved for the Lower Church shrine of St Mungo and the sole medieval mainland Scottish cathedral to survive the Reformation intact.'
     },
@@ -374,7 +374,7 @@
       tradition: 'Celtic / Early Monastic',
       dedication: 'St Cadfan & the Twenty Thousand Saints',
       founded: '6th century',
-      status: 'planned',
+      status: 'development',
       x: 410, y: 822,
       summary: 'Development slot reserved for the remote tidal island off the Llŷn Peninsula revered in Welsh tradition as the burial ground of twenty thousand saints.'
     },
@@ -386,7 +386,7 @@
       tradition: 'Benedictine Heritage',
       dedication: 'St Edmund, King & Martyr',
       founded: 'c. AD 903',
-      status: 'planned',
+      status: 'development',
       x: 814, y: 906,
       summary: 'Development slot reserved for the great royal abbey enshrining King Edmund of East Anglia, martyred in AD 869.'
     },
@@ -398,7 +398,7 @@
       tradition: 'Anglican',
       dedication: 'Christ & St Mary; Shrines of St Oswald & St Wulfstan',
       founded: 'AD 680 (Cathedral begun 1084)',
-      status: 'planned',
+      status: 'development',
       x: 602, y: 906,
       summary: 'Development slot reserved for the Severn-side cathedral preserving St Wulfstan’s Norman crypt and medieval shrine heritage.'
     },
@@ -410,7 +410,7 @@
       tradition: 'Anglican',
       dedication: 'The Holy Trinity & Shrine of St Richard of Chichester',
       founded: 'AD 1075',
-      status: 'planned',
+      status: 'development',
       x: 706, y: 1086,
       summary: 'Development slot reserved for the Sussex cathedral honouring Bishop St Richard (“To see Thee more clearly, love Thee more dearly, follow Thee more nearly”).'
     }

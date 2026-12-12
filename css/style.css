@@ -130,6 +130,7 @@ button, a, input {
   height: 100vh;
   position: fixed;
   inset: 0;
+  z-index: 1;
 }
 
 .view.active {
@@ -149,7 +150,7 @@ button, a, input {
   position: fixed;
   top: 14px;
   right: 16px;
-  z-index: 60;
+  z-index: 110;
   pointer-events: auto;
 }
 
@@ -237,9 +238,9 @@ html[data-phase="dusk"] .horologium-btn {
    ========================================================================== */
 .side-dock {
   position: fixed;
-  top: 148px;
+  top: 158px;
   right: 16px;
-  z-index: 60;
+  z-index: 120;
   display: flex;
   flex-direction: row-reverse;
   align-items: flex-start;
@@ -292,7 +293,10 @@ html[data-phase="dusk"] .dock-toggle {
 }
 
 .dock-panel {
-  width: 244px;
+  position: relative;
+  width: 256px;
+  max-height: calc(100vh - 176px);
+  overflow-y: auto;
   padding: 14px 14px 12px;
   border: 1px solid var(--gold);
   border-radius: 10px;
@@ -623,16 +627,80 @@ html[data-phase="night"] .shrine-candle-halo {
   72% { transform: scale(0.95); opacity: 0.84; }
 }
 
-.shrine-durham-pulse {
-  fill: none;
-  stroke: var(--gold-bright);
-  stroke-width: 1.8;
-  animation: durhamPulse 3.4s ease-out infinite;
+.shrine-3d-aura {
+  fill: url(#sanctuary-3d-aura);
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 1.2s ease;
 }
 
-@keyframes durhamPulse {
-  0% { r: 17; opacity: 0.9; }
-  100% { r: 30; opacity: 0; }
+html[data-phase="night"] .shrine-3d-aura {
+  opacity: 1;
+}
+
+.shrine-3d-pulse {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 2;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sanctuary3dPulse 3.2s ease-out infinite;
+}
+
+@keyframes sanctuary3dPulse {
+  0%   { transform: scale(1); opacity: 0.92; }
+  100% { transform: scale(1.62); opacity: 0; }
+}
+
+.shrine-3d-outer-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  opacity: 0.92;
+}
+
+.shrine-3d-finial {
+  fill: var(--gold-bright);
+  stroke: var(--minium);
+  stroke-width: 0.6;
+}
+
+.shrine-medallion-disc.is-3d {
+  fill: url(#medallion-3d-fill);
+  stroke: var(--gold-bright);
+  stroke-width: 2.6;
+}
+
+html[data-phase="night"] .shrine-medallion-disc.is-3d {
+  fill: #242b3f;
+  stroke: #f6cf6e;
+}
+
+.shrine-puncta.is-3d {
+  stroke-width: 1.5;
+  stroke-dasharray: 1.4 2.4;
+}
+
+.shrine-3d-badge-bg {
+  fill: var(--minium);
+  stroke: var(--gold-bright);
+  stroke-width: 1.1;
+}
+
+.shrine-3d-badge-txt {
+  font-family: var(--font-caps);
+  font-size: 7.4px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: #fff7e2;
+  pointer-events: none;
+}
+
+.shrine-node.is-3d:hover .shrine-3d-outer-ring,
+.shrine-link.is-3d:focus .shrine-3d-outer-ring {
+  stroke: var(--gold-bright);
+  stroke-width: 2.2;
 }
 
 .shrine-medallion-disc {
@@ -849,7 +917,7 @@ html[data-phase="dusk"] .map-legend {
   display: inline-block;
 }
 
-.leg-3d { background: var(--gold-bright); box-shadow: 0 0 6px var(--gold-bright); }
+.leg-3d { background: var(--gold-bright); border: 1.5px solid var(--minium); box-shadow: 0 0 8px var(--gold-bright); }
 .leg-active { background: var(--minium); border: 1px solid var(--gold); }
 .leg-planned { background: transparent; border: 1.5px dashed var(--gold); }
 
@@ -1500,4 +1568,138 @@ html[data-phase="dusk"] .shrine-index-drawer {
   background: rgba(184, 139, 46, 0.22);
   color: var(--gold-bright);
   outline: none;
+}
+
+.map-card.is-3d {
+  border-color: var(--gold-bright);
+  box-shadow: 0 14px 38px var(--shadow-soft), 0 0 18px rgba(224, 180, 76, 0.25);
+}
+
+.index-link-3d {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.index-3d-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--minium);
+  border: 1px solid var(--gold-bright);
+  color: #fff7e2;
+  font-family: var(--font-caps);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+
+/* Office Dock Polish: Active open state & Chant Mode subtitle */
+.side-dock:not(.collapsed) .dock-toggle {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold-bright), 0 8px 20px var(--shadow-soft);
+}
+
+.chant-mode {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin: -4px 0 8px;
+  line-height: 1.3;
+}
+
+html[data-phase="dusk"] .chant-mode {
+  color: #cab898;
+}
+
+/* Quiet Credit / MIT License Footer on All 3D Sanctuary Views */
+.scene-credits {
+  position: fixed;
+  right: 16px;
+  bottom: 12px;
+  z-index: 30;
+  padding: 4px 11px;
+  border-radius: 6px;
+  background: var(--vellum-panel);
+  border: 1px solid var(--rule);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  pointer-events: auto;
+  box-shadow: 0 4px 14px var(--shadow-soft);
+}
+
+html[data-phase="dusk"] .scene-credits {
+  color: #decba8;
+}
+
+/* In-Development Map Medallions & Index Styling */
+.shrine-dev-disc {
+  fill: var(--vellum);
+  fill-opacity: 0.72;
+  stroke: none;
+  transition: fill-opacity 0.18s ease, fill 1.2s ease;
+}
+
+.shrine-node:hover .shrine-dev-disc,
+.shrine-link:focus .shrine-dev-disc {
+  fill-opacity: 0.94;
+}
+
+.shrine-dev-icon {
+  opacity: 0.62;
+  transition: opacity 0.18s ease;
+}
+
+.shrine-node:hover .shrine-dev-icon,
+.shrine-link:focus .shrine-dev-icon {
+  opacity: 0.95;
+}
+
+.shrine-candle-halo.dev-halo {
+  opacity: 0;
+}
+
+html[data-phase="night"] .shrine-candle-halo.dev-halo {
+  opacity: 0.42;
+}
+
+.index-link-dev {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  opacity: 0.85;
+}
+
+.index-dev-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px dashed var(--gold);
+  color: var(--ink-muted);
+  font-family: var(--font-caps);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+
+.folio-dev-note {
+  padding: 10px 14px;
+  border: 1px dashed var(--gold);
+  border-radius: 6px;
+  background: rgba(184, 139, 46, 0.09);
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .scene-credits {
+    left: 12px;
+    right: auto;
+    bottom: 58px;
+    font-size: 11px;
+    padding: 3px 8px;
+  }
 }

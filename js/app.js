@@ -50,6 +50,9 @@
       btn.classList.toggle('active', autoCycle ? val === 'auto' : val === phase);
     });
 
+    if (P.AUDIO && typeof P.AUDIO.setPhase === 'function') {
+      P.AUDIO.setPhase(phase);
+    }
     if (P.SCENES) {
       Object.values(P.SCENES).forEach(function (sceneCtrl) {
         if (sceneCtrl && typeof sceneCtrl.setPhase === 'function') sceneCtrl.setPhase(phase);
@@ -103,19 +106,53 @@
   function bindGlobalControls() {
     const dock = document.getElementById('side-dock');
     const toggle = document.getElementById('dock-toggle');
+    const closeBtn = document.getElementById('dock-close');
+    const horoWrap = document.querySelector('.horologium-wrap');
 
-    toggle.addEventListener('click', function () {
-      const isCollapsed = dock.classList.toggle('collapsed');
-      toggle.setAttribute('aria-expanded', String(!isCollapsed));
+    function setDockOpen(open) {
+      if (!dock || !toggle) return;
+      dock.classList.toggle('collapsed', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    /* Isolate Office dock & Horologium pointer/wheel events from map & 3D canvases */
+    [dock, horoWrap].forEach(function (el) {
+      if (!el) return;
+      ['pointerdown', 'wheel', 'click'].forEach(function (evtName) {
+        el.addEventListener(evtName, function (ev) { ev.stopPropagation(); });
+      });
+    });
+
+    if (toggle && dock) {
+      toggle.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        setDockOpen(dock.classList.contains('collapsed'));
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        setDockOpen(false);
+      });
+    }
+
+    global.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && dock && !dock.classList.contains('collapsed')) {
+        setDockOpen(false);
+      }
     });
 
     /* Clicking the Horologium cycles cleanly through Lauds -> Sext -> Vespers -> Compline */
     const order = ['dawn', 'day', 'dusk', 'night'];
-    document.getElementById('horologium-btn').addEventListener('click', function () {
-      autoCycle = false;
-      const next = order[(order.indexOf(currentPhase) + 1) % order.length];
-      applyPhase(next, PHASES[next].defaultHour);
-    });
+    const horoBtn = document.getElementById('horologium-btn');
+    if (horoBtn) {
+      horoBtn.addEventListener('click', function () {
+        autoCycle = false;
+        const next = order[(order.indexOf(currentPhase) + 1) % order.length];
+        applyPhase(next, PHASES[next].defaultHour);
+      });
+    }
 
     /* Dock phase buttons */
     document.querySelectorAll('[data-set-phase]').forEach(function (btn) {
@@ -131,21 +168,31 @@
       });
     });
 
-    /* Sacred Chant controls */
+    /* Sacred Chant controls (null-safe) */
     const chantBtn = document.getElementById('btn-chant-toggle');
+    const prevBtn = document.getElementById('btn-chant-prev');
     const nextBtn = document.getElementById('btn-chant-next');
     const volInput = document.getElementById('chant-volume');
     const titleEl = document.getElementById('chant-title');
+    const modeEl = document.getElementById('chant-mode');
 
-    P.AUDIO.onChange(function (state) {
-      chantBtn.textContent = state.isPlaying ? 'Chant: On' : 'Chant: Off';
-      chantBtn.classList.toggle('active', state.isPlaying);
-      titleEl.textContent = state.title;
-    });
+    if (P.AUDIO) {
+      P.AUDIO.onChange(function (state) {
+        if (chantBtn) {
+          chantBtn.textContent = state.isPlaying ? 'Chant: On' : 'Chant: Off';
+          chantBtn.classList.toggle('active', state.isPlaying);
+        }
+        if (titleEl) titleEl.textContent = state.title;
+        if (modeEl && state.mode) {
+          modeEl.textContent = state.mode + ' (' + (state.index + 1) + '/' + state.total + ')';
+        }
+      });
 
-    chantBtn.addEventListener('click', function () { P.AUDIO.toggle(); });
-    nextBtn.addEventListener('click', function () { P.AUDIO.nextChant(); });
-    volInput.addEventListener('input', function () { P.AUDIO.setVolume(volInput.value); });
+      if (chantBtn) chantBtn.addEventListener('click', function () { P.AUDIO.toggle(); });
+      if (prevBtn) prevBtn.addEventListener('click', function () { P.AUDIO.prevChant(); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { P.AUDIO.nextChant(); });
+      if (volInput) volInput.addEventListener('input', function () { P.AUDIO.setVolume(volInput.value); });
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -153,30 +200,28 @@
      ------------------------------------------------------------------------ */
   function renderFolio(shrine) {
     document.getElementById('folio-status-badge').textContent =
-      shrine.status === 'planned' ? 'Development Slot · In Preparation' : 'Active Pilgrimage Shrine';
+      shrine.has3D ? 'Interactive 3D Sanctuary' : 'In Development · 3D Model Planned';
     document.getElementById('folio-tradition').textContent = shrine.tradition;
     document.getElementById('folio-title').textContent = shrine.name;
     document.getElementById('folio-dedication').textContent = 'Dedicated to ' + shrine.dedication;
     document.getElementById('folio-meta').textContent =
       shrine.region + ' · ' + shrine.coords + (shrine.founded ? ' · Founded ' + shrine.founded : '');
 
-    const iconSvg = shrine.status === 'planned'
-      ? '<path d="M0,-6 L1.6,-1.6 L6,0 L1.6,1.6 L0,6 L-1.6,1.6 L-6,0 L-1.6,-1.6 Z" fill="#b88b2e"/>'
-      : (P.DATA.SAINT_ICONS[shrine.icon] || P.DATA.SAINT_ICONS.celticCross);
+    const iconSvg = (shrine.icon && P.DATA.SAINT_ICONS[shrine.icon])
+      ? P.DATA.SAINT_ICONS[shrine.icon]
+      : '<path d="M0,-6 L1.6,-1.6 L6,0 L1.6,1.6 L0,6 L-1.6,1.6 L-6,0 L-1.6,-1.6 Z" fill="#b88b2e"/>';
     document.getElementById('folio-icon').innerHTML =
       '<svg viewBox="-12 -12 24 24" width="38" height="38">' + iconSvg + '</svg>';
 
     const body = document.getElementById('folio-body');
-    if (shrine.status === 'planned') {
-      body.innerHTML =
-        '<p>' + shrine.summary + '</p>' +
-        '<p>This pilgrimage site is reserved in <code>js/data/shrines.js</code> as a future folio and architectural study. To develop this shrine, expand its historical entry in <code>shrines.js</code> and attach a dedicated Three.js scene module under <code>js/scenes/</code>.</p>';
-    } else {
-      body.innerHTML =
-        '<p>' + shrine.summary + '</p>' +
-        (shrine.history ? '<p>' + shrine.history + '</p>' : '') +
-        (shrine.quote ? '<blockquote class="folio-quote">“' + shrine.quote + '”</blockquote>' : '');
-    }
+    const devNote = !shrine.has3D
+      ? '<p class="folio-dev-note"><em>Status: In Development</em> — The interactive 3D architectural model for this shrine is currently in preparation. Historical notes are preserved below in the interim.</p>'
+      : '';
+    body.innerHTML =
+      devNote +
+      '<p>' + shrine.summary + '</p>' +
+      (shrine.history ? '<p>' + shrine.history + '</p>' : '') +
+      (shrine.quote ? '<blockquote class="folio-quote">“' + shrine.quote + '”</blockquote>' : '');
   }
 
   /* ------------------------------------------------------------------------
@@ -267,6 +312,8 @@
      Bootstrap (safe whether loaded before or after DOMContentLoaded)
      ------------------------------------------------------------------------ */
   function boot() {
+    if (P._appBooted) return;
+    P._appBooted = true;
     const year = String(new Date().getFullYear());
     document.querySelectorAll('.dynamic-year').forEach(function (el) {
       el.textContent = year;

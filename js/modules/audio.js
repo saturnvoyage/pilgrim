@@ -1,57 +1,160 @@
 /* ==========================================================================
-   AUDIO MODULE: Synthesized Dorian Sacred Chant (4 Rotating Hymns)
-   & Embedded Bronze Church Bells (tolling at 06:00, 12:00, 18:00, 24:00)
+   AUDIO MODULE: Synthesized Medieval Sacred Chant (8 Liturgical Hymns across
+   Authentic Church Modes, Neume Phrasing, Melismatic Portamento, Choral Vowel
+   Formants & Embedded Bronze Church Bells at 06:00, 12:00, 18:00, 24:00)
    ========================================================================== */
 (function (global) {
   const P = (global.Peregrinatio = global.Peregrinatio || {});
 
-  /* Dorian scale frequencies around D3 / D4 (Hz) */
-  const NOTE = {
-    D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94, C4: 261.63,
-    D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00
+  /* Natural pitch frequencies (Hz) across medieval vocal range (A2 – D5) */
+  const N = {
+    A2: 110.00, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00,
+    A3: 220.00, Bb3: 233.08, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+    G4: 392.00, A4: 440.00, Bb4: 466.16, B4: 493.88, C5: 523.25
   };
 
+  /* Helper: compact neume array [pitch, beats, slurToNext?] — pitch 0 = breath rest */
   const CHANTS = [
     {
       title: 'O Lux Beata Trinitas',
-      drone: NOTE.D3,
-      tempoMs: 1450,
-      melody: [
-        NOTE.D4, NOTE.F4, NOTE.G4, NOTE.A4, NOTE.G4, NOTE.F4, NOTE.E4, NOTE.D4,
-        NOTE.F4, NOTE.E4, NOTE.D4, NOTE.C4, NOTE.D4, NOTE.E4, NOTE.D4, NOTE.D4
+      mode: 'Mode I · Dorian · Vespers Hymn',
+      drone: N.D3,
+      organum: 'fifth',
+      vowel: 'oh',
+      beatMs: 920,
+      neumes: [
+        [N.D4, 1.4, true], [N.F4, 1.1], [N.G4, 1.3, true], [N.A4, 1.6],
+        [N.G4, 1.2, true], [N.F4, 1.1], [N.E4, 1.2, true], [N.D4, 2.2],
+        [0, 0.7],
+        [N.F4, 1.3, true], [N.E4, 1.1], [N.D4, 1.2], [N.C4, 1.3, true],
+        [N.D4, 1.2], [N.E4, 1.4, true], [N.D4, 2.6],
+        [0, 0.9]
       ]
     },
     {
       title: 'Veni Creator Spiritus',
-      drone: NOTE.G3,
-      tempoMs: 1380,
-      melody: [
-        NOTE.G3, NOTE.A3, NOTE.G3, NOTE.F3, NOTE.G3, NOTE.A3, NOTE.C4, NOTE.D4,
-        NOTE.C4, NOTE.A3, NOTE.G3, NOTE.A3, NOTE.G3, NOTE.F3, NOTE.G3, NOTE.G3
+      mode: 'Mode VIII · Hypomixolydian · Pentecost Hymn',
+      drone: N.G3,
+      organum: 'fourth',
+      vowel: 'ah',
+      beatMs: 880,
+      neumes: [
+        [N.G3, 1.3], [N.A3, 1.2, true], [N.G3, 1.1], [N.F3, 1.2],
+        [N.G3, 1.3, true], [N.A3, 1.2], [N.C4, 1.5, true], [N.D4, 2.0],
+        [0, 0.65],
+        [N.C4, 1.3, true], [N.A3, 1.2], [N.G3, 1.2, true], [N.A3, 1.1],
+        [N.G3, 1.3], [N.F3, 1.2, true], [N.G3, 2.6],
+        [0, 0.85]
+      ]
+    },
+    {
+      title: 'Pange Lingua Gloriosi',
+      mode: 'Mode III · Phrygian · Corpus Christi Hymn',
+      drone: N.E3,
+      organum: 'fifth',
+      vowel: 'oh',
+      beatMs: 940,
+      neumes: [
+        [N.E3, 1.4], [N.G3, 1.2, true], [N.A3, 1.3], [N.C4, 1.5, true],
+        [N.B3, 1.2, true], [N.A3, 1.2], [N.G3, 1.3, true], [N.E3, 2.1],
+        [0, 0.7],
+        [N.A3, 1.3, true], [N.G3, 1.2], [N.F3, 1.4, true], [N.E3, 1.3],
+        [N.G3, 1.2, true], [N.F3, 1.4, true], [N.E3, 2.6],
+        [0, 0.9]
       ]
     },
     {
       title: 'Ubi Caritas et Amor',
-      drone: NOTE.D3,
-      tempoMs: 1550,
-      melody: [
-        NOTE.F3, NOTE.G3, NOTE.A3, NOTE.A3, NOTE.G3, NOTE.A3, NOTE.C4, NOTE.A3,
-        NOTE.G3, NOTE.F3, NOTE.E3, NOTE.F3, NOTE.G3, NOTE.E3, NOTE.D3, NOTE.D3
+      mode: 'Mode VI · Hypolydian · Maundy Antiphon',
+      drone: N.F3,
+      organum: 'unison',
+      vowel: 'oo',
+      beatMs: 980,
+      neumes: [
+        [N.F3, 1.4], [N.G3, 1.2, true], [N.A3, 1.5], [N.A3, 1.2],
+        [N.G3, 1.2, true], [N.A3, 1.3], [N.Bb3, 1.6, true], [N.A3, 2.0],
+        [0, 0.75],
+        [N.G3, 1.3, true], [N.F3, 1.2], [N.E3, 1.2, true], [N.F3, 1.4],
+        [N.G3, 1.3, true], [N.E3, 1.2], [N.F3, 2.7],
+        [0, 0.9]
+      ]
+    },
+    {
+      title: 'Salve Regina (Simple Tone)',
+      mode: 'Mode V · Lydian · Marian Antiphon',
+      drone: N.C3,
+      organum: 'octave',
+      vowel: 'ah',
+      beatMs: 900,
+      neumes: [
+        [N.C4, 1.6, true], [N.E4, 1.3], [N.G4, 1.6, true], [N.A4, 1.4, true],
+        [N.G4, 2.0], [0, 0.6],
+        [N.G4, 1.2], [N.F4, 1.2, true], [N.E4, 1.3], [N.D4, 1.4, true], [N.C4, 2.0],
+        [0, 0.65],
+        [N.E4, 1.3, true], [N.F4, 1.2], [N.G4, 1.5, true], [N.E4, 1.3],
+        [N.D4, 1.4, true], [N.C4, 2.7],
+        [0, 0.9]
       ]
     },
     {
       title: 'Te Lucis Ante Terminum',
-      drone: NOTE.D3,
-      tempoMs: 1500,
-      melody: [
-        NOTE.D4, NOTE.D4, NOTE.E4, NOTE.F4, NOTE.E4, NOTE.D4, NOTE.C4, NOTE.D4,
-        NOTE.A3, NOTE.C4, NOTE.D4, NOTE.E4, NOTE.D4, NOTE.C4, NOTE.D4, NOTE.D4
+      mode: 'Mode VIII · Compline Night Hymn',
+      drone: N.D3,
+      organum: 'unison',
+      vowel: 'oo',
+      beatMs: 1020,
+      neumes: [
+        [N.D4, 1.5], [N.D4, 1.2], [N.E4, 1.3, true], [N.F4, 1.5],
+        [N.E4, 1.3, true], [N.D4, 1.2], [N.C4, 1.4, true], [N.D4, 2.2],
+        [0, 0.8],
+        [N.A3, 1.4], [N.C4, 1.3, true], [N.D4, 1.4], [N.E4, 1.3, true],
+        [N.D4, 1.3], [N.C4, 1.4, true], [N.D4, 2.8],
+        [0, 1.0]
+      ]
+    },
+    {
+      title: 'Veni Sancte Spiritus',
+      mode: 'Mode I · Dorian · Golden Sequence',
+      drone: N.D3,
+      organum: 'fifth',
+      vowel: 'ah',
+      beatMs: 890,
+      neumes: [
+        [N.C4, 1.2], [N.D4, 1.3, true], [N.F4, 1.4], [N.G4, 1.3, true],
+        [N.F4, 1.2], [N.E4, 1.3, true], [N.D4, 2.0],
+        [0, 0.6],
+        [N.F4, 1.3], [N.G4, 1.3, true], [N.A4, 1.6], [N.G4, 1.3, true],
+        [N.F4, 1.2], [N.E4, 1.4, true], [N.D4, 2.5],
+        [0, 0.85]
+      ]
+    },
+    {
+      title: 'Media Vita in Morte Sumus',
+      mode: 'Mode IV · Hypophrygian · Monastic Antiphon',
+      drone: N.E3,
+      organum: 'fourth',
+      vowel: 'oo',
+      beatMs: 1050,
+      neumes: [
+        [N.E3, 1.6], [N.F3, 1.4, true], [N.G3, 1.5], [N.A3, 1.7, true],
+        [N.G3, 1.4], [N.F3, 1.4, true], [N.E3, 2.3],
+        [0, 0.8],
+        [N.D3, 1.4, true], [N.E3, 1.4], [N.G3, 1.5, true], [N.F3, 1.4],
+        [N.E3, 1.3, true], [N.D3, 1.4, true], [N.E3, 2.8],
+        [0, 1.0]
       ]
     }
   ];
 
+  const VOWEL_FORMANTS = {
+    ah: [680, 1140],
+    oh: [490, 910],
+    oo: [360, 740]
+  };
+
   let ctx = null;
   let masterGain = null;
+  let warmthFilter = null;
   let reverbNode = null;
   let droneOsc1 = null;
   let droneOsc2 = null;
@@ -62,6 +165,7 @@
   let noteStep = 0;
   let stepTimer = null;
   let volume = 0.45;
+  let currentPhase = 'day';
   let onChangeCallback = null;
 
   function ensureContext() {
@@ -73,27 +177,33 @@
     masterGain = ctx.createGain();
     masterGain.gain.value = volume;
 
-    /* Cathedral stone impulse response */
+    /* Subtle master low-pass warmth modulated gently by liturgical hour */
+    warmthFilter = ctx.createBiquadFilter();
+    warmthFilter.type = 'lowpass';
+    warmthFilter.frequency.value = currentPhase === 'night' ? 1650 : 2400;
+
+    /* Cathedral stone impulse response (3.8s warm reverberation tail) */
     const sampleRate = ctx.sampleRate;
-    const length = Math.floor(sampleRate * 3.4);
+    const length = Math.floor(sampleRate * 3.8);
     const impulse = ctx.createBuffer(2, length, sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < length; i++) {
-        const decay = Math.pow(1 - i / length, 2.6);
-        data[i] = (Math.random() * 2 - 1) * decay * 0.42;
+        const decay = Math.pow(1 - i / length, 2.45);
+        data[i] = (Math.random() * 2 - 1) * decay * 0.40;
       }
     }
     reverbNode = ctx.createConvolver();
     reverbNode.buffer = impulse;
 
     const wetGain = ctx.createGain();
-    wetGain.gain.value = 0.58;
+    wetGain.gain.value = 0.62;
     const dryGain = ctx.createGain();
-    dryGain.gain.value = 0.55;
+    dryGain.gain.value = 0.48;
 
-    masterGain.connect(dryGain);
-    masterGain.connect(reverbNode);
+    masterGain.connect(warmthFilter);
+    warmthFilter.connect(dryGain);
+    warmthFilter.connect(reverbNode);
     reverbNode.connect(wetGain);
     dryGain.connect(ctx.destination);
     wetGain.connect(ctx.destination);
@@ -104,11 +214,11 @@
     if (!ctx) return;
     droneGain = ctx.createGain();
     droneGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    droneGain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 2.0);
+    droneGain.gain.exponentialRampToValueAtTime(0.095, ctx.currentTime + 2.2);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 420;
+    filter.frequency.value = 390;
 
     droneOsc1 = ctx.createOscillator();
     droneOsc1.type = 'sawtooth';
@@ -116,7 +226,7 @@
 
     droneOsc2 = ctx.createOscillator();
     droneOsc2.type = 'triangle';
-    droneOsc2.frequency.value = freq * 0.75; // Open medieval fifth below
+    droneOsc2.frequency.value = freq * 0.749; // Open medieval ison fifth
 
     droneOsc1.connect(filter);
     droneOsc2.connect(filter);
@@ -129,91 +239,129 @@
 
   function stopDrone() {
     if (droneGain && ctx) {
-      try {
-        droneGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
-      } catch (e) {}
+      try { droneGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.28); } catch (e) {}
     }
     [droneOsc1, droneOsc2].forEach(function (osc) {
-      if (osc) {
-        try { osc.stop(ctx.currentTime + 0.6); } catch (e) {}
-      }
+      if (osc) { try { osc.stop(ctx.currentTime + 0.65); } catch (e) {} }
     });
     droneOsc1 = null;
     droneOsc2 = null;
     droneGain = null;
   }
 
-  function playChoralVoice(freq, durSec) {
-    if (!ctx || !isPlaying) return;
+  function playScholaNote(freq, durSec, chant, nextFreq, isSlurred) {
+    if (!ctx || !isPlaying || !freq) return;
     const now = ctx.currentTime;
+    const formants = VOWEL_FORMANTS[chant.vowel] || VOWEL_FORMANTS.oh;
 
-    /* Warm vowel-formant choral voice + medieval parallel organum fifth */
-    const ratios = [1, 1.498];
-    ratios.forEach(function (ratio, idx) {
+    /* Voice ensemble: lead schola unison (2 slightly detuned monks) + mode-specific organum */
+    const voices = [
+      { ratio: 1.0, detune: -4.5, type: 'sawtooth', peak: 0.10, fHz: formants[0] },
+      { ratio: 1.0, detune:  4.5, type: 'sawtooth', peak: 0.09, fHz: formants[1] }
+    ];
+    if (chant.organum === 'fifth') {
+      voices.push({ ratio: 1.498, detune: 2.0, type: 'triangle', peak: 0.052, fHz: formants[1] });
+    } else if (chant.organum === 'fourth') {
+      voices.push({ ratio: 0.749, detune: -2.5, type: 'triangle', peak: 0.058, fHz: formants[0] });
+    } else if (chant.organum === 'octave') {
+      voices.push({ ratio: 0.5, detune: 1.5, type: 'triangle', peak: 0.065, fHz: formants[0] * 0.85 });
+    }
+
+    voices.forEach(function (v) {
       const osc = ctx.createOscillator();
-      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(freq * ratio, now);
+      osc.type = v.type;
+      const startF = freq * v.ratio;
+      osc.frequency.setValueAtTime(startF, now);
+      osc.detune.setValueAtTime(v.detune, now);
 
-      const formant = ctx.createBiquadFilter();
-      formant.type = 'bandpass';
-      formant.frequency.value = idx === 0 ? 680 : 920;
-      formant.Q.value = 2.4;
+      /* Gentle melismatic portamento glide into next slurred note */
+      if (isSlurred && nextFreq && nextFreq > 0) {
+        osc.frequency.setValueAtTime(startF, now + durSec * 0.74);
+        osc.frequency.exponentialRampToValueAtTime(nextFreq * v.ratio, now + durSec * 0.99);
+      }
+
+      /* Subtle human choral vibrato */
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 4.6 + Math.random() * 0.6;
+      lfoGain.gain.value = startF * 0.0045;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = v.fHz;
+      bp.Q.value = 2.6;
 
       const env = ctx.createGain();
-      const peak = idx === 0 ? 0.16 : 0.06;
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(peak, now + durSec * 0.26);
-      env.gain.exponentialRampToValueAtTime(peak * 0.72, now + durSec * 0.78);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 1.12);
+      env.gain.linearRampToValueAtTime(v.peak, now + Math.min(0.32, durSec * 0.28));
+      env.gain.exponentialRampToValueAtTime(v.peak * 0.74, now + durSec * 0.80);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 1.15);
 
-      osc.connect(formant);
-      formant.connect(env);
+      osc.connect(bp);
+      bp.connect(env);
       env.connect(masterGain);
 
       osc.start(now);
-      osc.stop(now + durSec * 1.18);
+      lfo.start(now);
+      osc.stop(now + durSec * 1.2);
+      lfo.stop(now + durSec * 1.2);
     });
   }
 
   function scheduleNextNote() {
     if (!isPlaying) return;
     const chant = CHANTS[chantIndex];
-    const freq = chant.melody[noteStep];
-    playChoralVoice(freq, chant.tempoMs / 1000);
+    const neume = chant.neumes[noteStep];
+    const pitch = neume[0];
+    const beats = neume[1] || 1.0;
+    const slurred = !!neume[2];
+    const durMs = Math.round(chant.beatMs * beats);
+
+    const nextNeume = chant.neumes[noteStep + 1];
+    const nextPitch = nextNeume ? nextNeume[0] : 0;
+
+    if (pitch > 0) {
+      playScholaNote(pitch, durMs / 1000, chant, nextPitch, slurred);
+    }
 
     noteStep++;
-    if (noteStep >= chant.melody.length) {
+    if (noteStep >= chant.neumes.length) {
       noteStep = 0;
       chantIndex = (chantIndex + 1) % CHANTS.length;
       startDrone(CHANTS[chantIndex].drone);
       notify();
     }
-    stepTimer = global.setTimeout(scheduleNextNote, chant.tempoMs);
+    stepTimer = global.setTimeout(scheduleNextNote, durMs);
   }
 
   function notify() {
     if (typeof onChangeCallback === 'function') {
+      const c = CHANTS[chantIndex];
       onChangeCallback({
         isPlaying: isPlaying,
-        title: CHANTS[chantIndex].title
+        title: c.title,
+        mode: c.mode,
+        index: chantIndex,
+        total: CHANTS.length
       });
     }
   }
 
-  /* Synthesized bronze church bell (embedded into audio; tolls only when Chant is On) */
+  /* Synthesized bronze cathedral bell (tolls at 06:00, 12:00, 18:00, 24:00 when Chant is On) */
   function tollBell(strikes) {
-    if (!isPlaying || !ctx) return;
-    if (ctx.state === 'suspended') return;
+    if (!isPlaying || !ctx || ctx.state === 'suspended') return;
     const count = Math.max(1, Math.min(4, strikes || 1));
     const partials = [
-      { mult: 0.5, gain: 0.24, decay: 4.8 },  // Hum
-      { mult: 1.0, gain: 0.32, decay: 4.2 },  // Prime
-      { mult: 1.188, gain: 0.19, decay: 3.4 }, // Minor third
-      { mult: 1.5, gain: 0.14, decay: 2.8 },  // Fifth
-      { mult: 2.0, gain: 0.16, decay: 2.2 },  // Nominal
+      { mult: 0.5, gain: 0.24, decay: 5.0 },
+      { mult: 1.0, gain: 0.32, decay: 4.3 },
+      { mult: 1.188, gain: 0.19, decay: 3.4 },
+      { mult: 1.5, gain: 0.14, decay: 2.8 },
+      { mult: 2.0, gain: 0.16, decay: 2.2 },
       { mult: 2.756, gain: 0.08, decay: 1.5 }
     ];
-    const baseFreq = 220; // Deep cathedral A3 bell
+    const baseFreq = 220;
 
     for (let s = 0; s < count; s++) {
       const start = ctx.currentTime + s * 1.75;
@@ -224,7 +372,7 @@
 
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, start);
-        g.gain.linearRampToValueAtTime(p.gain * 0.55, start + 0.014);
+        g.gain.linearRampToValueAtTime(p.gain * 0.52, start + 0.014);
         g.gain.exponentialRampToValueAtTime(0.0001, start + p.decay);
 
         osc.connect(g);
@@ -235,13 +383,22 @@
     }
   }
 
+  function selectChant(newIdx) {
+    chantIndex = ((newIdx % CHANTS.length) + CHANTS.length) % CHANTS.length;
+    noteStep = 0;
+    if (isPlaying) {
+      global.clearTimeout(stepTimer);
+      startDrone(CHANTS[chantIndex].drone);
+      scheduleNextNote();
+    }
+    notify();
+  }
+
   P.AUDIO = {
     toggle: function () {
       ensureContext();
       if (!ctx) return false;
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
+      if (ctx.state === 'suspended') ctx.resume();
       isPlaying = !isPlaying;
       if (isPlaying) {
         startDrone(CHANTS[chantIndex].drone);
@@ -253,15 +410,14 @@
       notify();
       return isPlaying;
     },
-    nextChant: function () {
-      chantIndex = (chantIndex + 1) % CHANTS.length;
-      noteStep = 0;
-      if (isPlaying) {
-        global.clearTimeout(stepTimer);
-        startDrone(CHANTS[chantIndex].drone);
-        scheduleNextNote();
+    nextChant: function () { selectChant(chantIndex + 1); },
+    prevChant: function () { selectChant(chantIndex - 1); },
+    setPhase: function (phase) {
+      currentPhase = phase || 'day';
+      if (warmthFilter && ctx) {
+        const hz = phase === 'night' ? 1550 : (phase === 'dusk' ? 1900 : 2450);
+        warmthFilter.frequency.setTargetAtTime(hz, ctx.currentTime, 0.35);
       }
-      notify();
     },
     setVolume: function (v) {
       volume = Math.max(0, Math.min(1, Number(v)));

@@ -14,12 +14,12 @@ Peregrinatio.SCENE_HOST.register('york', {
   toggleLabel: 'Roof Cutaway',
   monkSpawn: { x: -84, z: 0, yaw: 0, boundsX: [-96, 80], boundsZ: [-56, 56] },
   viewpoints: {
-    aerial:   { label: 'Full Aerial',   theta: -0.62, phi: 0.16, radius: 225, target: [4, 10, -4] },
-    west:     { label: 'West Front',    theta: -2.42, phi: 1.15, radius: 145, target: [-54, 24, 0] },
-    east:     { label: 'East Window',   theta: 0.72,  phi: 1.16, radius: 118, target: [64, 18, 0] },
-    chapter:  { label: 'Chapter House', theta: 0.58,  phi: 1.06, radius: 76,  target: [28, 12, -46] },
-    nave:     { label: 'Nave & Organ',  theta: -3.12, phi: 1.44, radius: 38,  target: [-8, 11, 0] },
-    shrine:   { label: "St William's Shrine", theta: -2.75, phi: 1.34, radius: 22, target: [54, 5, 0] }
+    aerial:   { label: 'Full Aerial',   theta: -0.62, phi: 0.16, radius: 225, target: [4, 10, -4],  ghost: null },
+    west:     { label: 'West Front',    theta: -2.42, phi: 1.15, radius: 145, target: [-54, 24, 0], ghost: null },
+    east:     { label: 'East Window',   theta: 0.72,  phi: 1.16, radius: 118, target: [64, 18, 0],  ghost: null },
+    chapter:  { label: 'Chapter House', theta: 0.58,  phi: 1.06, radius: 76,  target: [28, 12, -46],ghost: null },
+    nave:     { label: 'Nave & Organ',  theta: -2.58, phi: 1.26, radius: 66,  target: [-10, 12, 0], ghost: { shells: ['westShell', 'southShell'], roof: true, opacity: 0.14 } },
+    shrine:   { label: "St William's Shrine", theta: -2.55, phi: 1.24, radius: 42, target: [50, 6, 0], ghost: { shells: ['southShell'], roof: true, opacity: 0.14 } }
   },
   saints: [
     {
@@ -64,7 +64,7 @@ Peregrinatio.SCENE_HOST.register('york', {
     }
   ],
   build: function (ctx) {
-    const { body, roof, mat, addBox, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Pale Magnesian Limestone (Tadcaster stone) */
     const matLime = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#e3dbc8', 'rgba(92,82,66,0.22)', 4, 4), roughness: 0.84 });
@@ -81,32 +81,30 @@ Peregrinatio.SCENE_HOST.register('york', {
     addBox(body, 22, 0.6, 76, 0, 0.3, 0, matTrim);
 
     /* 1. NAVE (-76..-10) & CHOIR (+10..+78) WALLS, CLERESTORY & FLYING BUTTRESSES */
-    // Nave outer aisle walls (z = ±16) & clerestory walls (z = ±8)
-    addBox(body, 64, 15, 1.5, -42, 7.5, -16, matLime);
-    addBox(body, 64, 15, 1.5, -42, 7.5,  16, matLime);
-    addBox(body, 64, 15, 1.3, -42, 22.5, -8, matLime);
-    addBox(body, 64, 15, 1.3, -42, 22.5,  8, matLime);
-    // Choir outer aisle walls & clerestory walls
-    addBox(body, 68, 15, 1.5, 44, 7.5, -16, matLime);
-    addBox(body, 68, 15, 1.5, 44, 7.5,  16, matLime);
-    addBox(body, 68, 15, 1.3, 44, 22.5, -8, matLime);
-    addBox(body, 68, 15, 1.3, 44, 22.5,  8, matLime);
+    // Nave & Choir outer walls tagged into northShell / southShell for non-destructive scene ghosting
+    addShellBox('northShell', 64, 15, 1.5, -42, 7.5, -16, matLime);
+    addShellBox('southShell', 64, 15, 1.5, -42, 7.5,  16, matLime);
+    addShellBox('northShell', 64, 15, 1.3, -42, 22.5, -8, matLime);
+    addShellBox('southShell', 64, 15, 1.3, -42, 22.5,  8, matLime);
 
-    // Rhythmic buttresses, pinnacles, aisle & clerestory windows
+    addShellBox('northShell', 68, 15, 1.5, 44, 7.5, -16, matLime);
+    addShellBox('southShell', 68, 15, 1.5, 44, 7.5,  16, matLime);
+    addShellBox('northShell', 68, 15, 1.3, 44, 22.5, -8, matLime);
+    addShellBox('southShell', 68, 15, 1.3, 44, 22.5,  8, matLime);
+
     for (let x = -66; x <= 72; x += 9.5) {
       if (Math.abs(x) < 13) continue;
       [-17.2, 17.2].forEach(function (z) {
-        addBox(body, 1.6, 17, 2.2, x, 8.5, z, matTrim);
-        addBox(body, 1.1, 4.2, 1.1, x, 19.1, z, matTrim); // Square pinnacle
-        // Flying buttress strut bridging to clerestory
+        const sName = z > 0 ? 'southShell' : 'northShell';
+        addShellBox(sName, 1.6, 17, 2.2, x, 8.5, z, matTrim);
+        addShellBox(sName, 1.1, 4.2, 1.1, x, 19.1, z, matTrim);
         const flyer = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 8.8), matTrim);
         flyer.position.set(x, 18.2, z > 0 ? 12.2 : -12.2);
         flyer.rotation.x = z > 0 ? 0.34 : -0.34;
-        body.add(flyer);
+        addShellMesh(sName, flyer);
       });
-      [-8.1, 8.1].forEach(function (z) {
-        addBox(body, 3.6, 8.2, 1.5, x, 22.8, z, matEastGlass);
-      });
+      addShellBox('northShell', 3.6, 8.2, 1.5, x, 22.8, -8.1, matEastGlass);
+      addShellBox('southShell', 3.6, 8.2, 1.5, x, 22.8,  8.1, matEastGlass);
     }
 
     /* 2. MAIN TRANSEPTS (z = -38..+38, width 20m) — Five Sisters (N) & Rose Window (S) */
@@ -169,9 +167,9 @@ Peregrinatio.SCENE_HOST.register('york', {
       });
       addBox(body, 0.5, 11, 4.2, -80.2, 46, tz, matWestGlass);
     });
-    // West front central bay above open Great West Portal (y=0..7.2 open for Monk!)
-    addBox(body, 2.4, 22, 13.4, -74.5, 18.2, 0, matLime);
-    addBox(body, 2.8, 14.5, 8.2, -74.5, 19.5, 0, matWestGlass); // Heart of Yorkshire Window
+    // West front central bay tagged westShell for unobstructed Nave & Organ sightlines
+    addShellBox('westShell', 2.4, 22, 13.4, -74.5, 18.2, 0, matLime);
+    addShellBox('westShell', 2.8, 14.5, 8.2, -74.5, 19.5, 0, matWestGlass);
 
     /* 6. OCTAGONAL CHAPTER HOUSE (North-East of North Transept) + L-Shaped Vestibule */
     const chX = 28, chZ = -48;

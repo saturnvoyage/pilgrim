@@ -134,6 +134,17 @@
     el('stop', { offset: '38%', 'stop-color': '#f5a631', 'stop-opacity': '0.52' }, candleGrad);
     el('stop', { offset: '100%', 'stop-color': '#d9691e', 'stop-opacity': '0' }, candleGrad);
 
+    /* Permanent burnished gold-leaf aura behind shrines with 3D sanctuaries */
+    const aura3d = el('radialGradient', { id: 'sanctuary-3d-aura' }, defs);
+    el('stop', { offset: '0%', 'stop-color': '#f7d16c', 'stop-opacity': '0.78' }, aura3d);
+    el('stop', { offset: '55%', 'stop-color': '#d49e2a', 'stop-opacity': '0.32' }, aura3d);
+    el('stop', { offset: '100%', 'stop-color': '#b88b2e', 'stop-opacity': '0' }, aura3d);
+
+    const disc3d = el('radialGradient', { id: 'medallion-3d-fill', cx: '40%', cy: '35%', r: '65%' }, defs);
+    el('stop', { offset: '0%', 'stop-color': '#fff8e1' }, disc3d);
+    el('stop', { offset: '70%', 'stop-color': '#f3dfab' }, disc3d);
+    el('stop', { offset: '100%', 'stop-color': '#dec074' }, disc3d);
+
     /* Background sea rectangle */
     el('rect', { x: -1200, y: -1200, width: 3500, height: 3700, class: 'map-sea-fill' }, svgEl);
 
@@ -212,19 +223,24 @@
       t.textContent = c.name;
     });
 
-    /* 25 Shrines (20 Active Saint Medallions + 5 Planned Development Slots) */
+    /* Shrines ordered so planned sit lowest, active folios middle, and 3D sanctuaries on top */
     const shrineG = el('g', { id: 'shrine-layer' }, worldGroup);
-    P.DATA.SHRINES.forEach(function (shrine) {
+    const orderedShrines = P.DATA.SHRINES.slice().sort(function (a, b) {
+      const rank = function (s) { return s.has3D ? 2 : (s.icon ? 1 : 0); };
+      return rank(a) - rank(b);
+    });
+
+    orderedShrines.forEach(function (shrine) {
       const href = shrineHref(shrine);
       const link = el('a', {
-        class: 'shrine-link',
+        class: shrine.has3D ? 'shrine-link is-3d' : 'shrine-link',
         href: href,
-        'aria-label': shrine.name + ' — ' + shrine.dedication
+        'aria-label': shrine.name + (shrine.has3D ? ' (Interactive 3D Sanctuary)' : ' (In Development)') + ' — ' + shrine.dedication
       }, shrineG);
       link.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', href);
 
       const g = el('g', {
-        class: 'shrine-node',
+        class: shrine.has3D ? 'shrine-node is-3d' : 'shrine-node',
         transform: 'translate(' + shrine.x + ',' + shrine.y + ')',
         'data-shrine-id': shrine.id
       }, link);
@@ -234,28 +250,48 @@
       counterScaleNodes.push(inner);
 
       /* Generous invisible hit target so medallions and planned slots click reliably */
-      el('circle', { cx: 0, cy: 0, r: 21, fill: 'transparent', 'pointer-events': 'all' }, inner);
+      el('circle', { cx: 0, cy: 0, r: shrine.has3D ? 25 : 20, fill: 'transparent', 'pointer-events': 'all' }, inner);
 
-      if (shrine.status === 'planned') {
-        el('circle', { cx: 0, cy: 0, r: 10.5, class: 'shrine-planned-ring' }, inner);
-        el('path', { d: 'M0,-5 L1.3,-1.3 L5,0 L1.3,1.3 L0,5 L-1.3,1.3 L-5,0 L-1.3,-1.3 Z', class: 'shrine-planned-star' }, inner);
-      } else {
-        /* Candlelight halo (glows in Vespers & Compline) */
-        const haloR = shrine.has3D ? 42 : 30;
-        el('circle', { cx: 0, cy: 0, r: haloR, class: 'shrine-candle-halo' }, inner);
-
-        if (shrine.has3D) {
-          el('circle', { cx: 0, cy: 0, r: 19, class: 'shrine-durham-pulse' }, inner);
+      if (!shrine.has3D) {
+        /* All shrines without a 3D model render clearly as "In Development" */
+        el('circle', { cx: 0, cy: 0, r: 24, class: 'shrine-candle-halo dev-halo' }, inner);
+        el('circle', { cx: 0, cy: 0, r: 11.5, class: 'shrine-dev-disc' }, inner);
+        el('circle', { cx: 0, cy: 0, r: 13.6, class: 'shrine-planned-ring' }, inner);
+        if (shrine.icon && P.DATA.SAINT_ICONS[shrine.icon]) {
+          const iconHolder = el('g', { class: 'shrine-dev-icon', transform: 'scale(0.80)' }, inner);
+          iconHolder.innerHTML = P.DATA.SAINT_ICONS[shrine.icon];
+        } else {
+          el('path', { d: 'M0,-4.8 L1.2,-1.2 L4.8,0 L1.2,1.2 L0,4.8 L-1.2,1.2 L-4.8,0 L-1.2,-1.2 Z', class: 'shrine-planned-star' }, inner);
         }
+      } else {
+        /* Highlighted 3D Sanctuary Medallion: permanent gold-leaf aura, breathing ring, cardinal finials & 3D seal */
+        el('circle', { cx: 0, cy: 0, r: 44, class: 'shrine-candle-halo' }, inner);
+        el('circle', { cx: 0, cy: 0, r: 32, class: 'shrine-3d-aura' }, inner);
+        el('circle', { cx: 0, cy: 0, r: 20, class: 'shrine-3d-pulse' }, inner);
 
-        const r = shrine.has3D ? 16.5 : 13.5;
-        el('circle', { cx: 0, cy: 0, r: r, class: 'shrine-medallion-disc' }, inner);
-        /* Lindisfarne minium red-dot puncta bezel */
-        el('circle', { cx: 0, cy: 0, r: r + 2.8, class: 'shrine-puncta' }, inner);
+        /* Illuminated outer burnished-gold ring & cardinal cross-diamond finials */
+        el('circle', { cx: 0, cy: 0, r: 21.5, class: 'shrine-3d-outer-ring' }, inner);
+        [
+          'M0,-25.5 L2.3,-21.5 L0,-18.5 L-2.3,-21.5 Z',
+          'M25.5,0 L21.5,2.3 L18.5,0 L21.5,-2.3 Z',
+          'M-25.5,0 L-21.5,2.3 L-18.5,0 L-21.5,-2.3 Z'
+        ].forEach(function (d) {
+          el('path', { d: d, class: 'shrine-3d-finial' }, inner);
+        });
+
+        /* Burnished gold-tinted medallion disc + minium puncta bezel */
+        el('circle', { cx: 0, cy: 0, r: 17, class: 'shrine-medallion-disc is-3d' }, inner);
+        el('circle', { cx: 0, cy: 0, r: 19.6, class: 'shrine-puncta is-3d' }, inner);
 
         /* Patron saint icon */
-        const iconHolder = el('g', { transform: shrine.has3D ? 'scale(1.18)' : 'scale(0.96)' }, inner);
+        const iconHolder = el('g', { transform: 'scale(1.22)' }, inner);
         iconHolder.innerHTML = P.DATA.SAINT_ICONS[shrine.icon] || P.DATA.SAINT_ICONS.celticCross;
+
+        /* Compact burnished-gold "3D" seal tucked cleanly at lower rim */
+        const badge = el('g', { class: 'shrine-3d-badge', transform: 'translate(0, 18.5)' }, inner);
+        el('rect', { x: -11.5, y: -5.8, width: 23, height: 11.6, rx: 5.5, class: 'shrine-3d-badge-bg' }, badge);
+        const bt = el('text', { x: 0, y: 2.8, 'text-anchor': 'middle', class: 'shrine-3d-badge-txt' }, badge);
+        bt.textContent = '3D';
       }
 
       link.addEventListener('click', function (ev) {
@@ -338,17 +374,20 @@
     const card = document.getElementById('map-card');
     if (!card) return;
     activeCardShrine = shrine;
+    card.classList.toggle('is-3d', !!shrine.has3D);
     document.getElementById('map-card-tradition').textContent =
-      shrine.status === 'planned' ? 'In Preparation · Development Slot' : shrine.tradition;
+      shrine.has3D
+        ? 'Interactive 3D Sanctuary · ' + shrine.tradition
+        : 'In Development · ' + shrine.tradition;
     document.getElementById('map-card-name').textContent = shrine.name;
     document.getElementById('map-card-dedication').textContent = shrine.dedication;
     document.getElementById('map-card-location').textContent = shrine.region + ' · ' + shrine.coords;
     document.getElementById('map-card-summary').textContent = shrine.summary;
 
     const iconBox = document.getElementById('map-card-icon');
-    const iconSvg = shrine.status === 'planned'
-      ? '<path d="M0,-6 L1.6,-1.6 L6,0 L1.6,1.6 L0,6 L-1.6,1.6 L-6,0 L-1.6,-1.6 Z" fill="#b88b2e"/>'
-      : (P.DATA.SAINT_ICONS[shrine.icon] || P.DATA.SAINT_ICONS.celticCross);
+    const iconSvg = (shrine.icon && P.DATA.SAINT_ICONS[shrine.icon])
+      ? P.DATA.SAINT_ICONS[shrine.icon]
+      : '<path d="M0,-6 L1.6,-1.6 L6,0 L1.6,1.6 L0,6 L-1.6,1.6 L-6,0 L-1.6,-1.6 Z" fill="#b88b2e"/>';
     iconBox.innerHTML = '<svg viewBox="-12 -12 24 24" width="30" height="30">' + iconSvg + '</svg>';
 
     const cta = document.getElementById('map-card-link');
@@ -356,7 +395,7 @@
     if (shrine.has3D) {
       cta.textContent = 'Enter 3D Sanctuary →';
     } else {
-      cta.textContent = shrine.status === 'planned' ? 'View Slot Note →' : 'Open Manuscript Folio →';
+      cta.textContent = 'Open Folio (In Development) →';
     }
     cta.classList.remove('hidden');
     card.classList.remove('hidden');

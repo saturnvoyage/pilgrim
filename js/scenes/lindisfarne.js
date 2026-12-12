@@ -16,12 +16,13 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
   toggleInitialVisible: false,
   monkSpawn: { x: -27, z: 0, yaw: 0, speed: 0.28, boundsX: [-58, 56], boundsZ: [-46, 56] },
   viewpoints: {
-    aerial:   { label: 'Full Aerial',            theta: -0.65, phi: 0.16, radius: 135, target: [-4, 4, 8] },
-    rainbow:  { label: 'Rainbow Arch',           theta: -2.25, phi: 1.15, radius: 44,  target: [0, 8, 0] },
-    west:     { label: 'West Portal',            theta: -2.65, phi: 1.18, radius: 42,  target: [-18, 7, 0] },
-    cloister: { label: 'Cloister & Scriptorium', theta: 2.05,  phi: 1.08, radius: 36,  target: [-10, 4, 18] },
-    isle:     { label: "St Cuthbert's Isle",     theta: -2.35, phi: 1.18, radius: 48,  target: [-82, 4, 54] },
-    castle:   { label: 'Beblowe Crag',           theta: -0.95, phi: 1.16, radius: 85,  target: [128, 18, 50] }
+    aerial:    { label: 'Full Aerial',            theta: -0.65, phi: 0.16, radius: 135, target: [-4, 4, 8],   ghost: null },
+    rainbow:   { label: 'Rainbow Arch',           theta: -2.25, phi: 1.15, radius: 44,  target: [0, 8, 0],    ghost: null },
+    sanctuary: { label: 'St Cuthbert Cenotaph',   theta: -2.42, phi: 1.24, radius: 24,  target: [12, 3, 0],   ghost: { shells: ['southShell'], roof: false, opacity: 0.15 } },
+    west:      { label: 'West Portal',            theta: -2.65, phi: 1.18, radius: 42,  target: [-18, 7, 0],  ghost: null },
+    cloister:  { label: 'Cloister & Scriptorium', theta: 2.05,  phi: 1.08, radius: 30,  target: [-6, 2.5, 14],ghost: { shells: ['cloisterSouthShell'], roof: false, opacity: 0.16 } },
+    isle:      { label: "St Cuthbert's Isle",     theta: -2.35, phi: 1.18, radius: 48,  target: [-82, 4, 54], ghost: null },
+    castle:    { label: 'Beblowe Crag',           theta: -0.95, phi: 1.16, radius: 85,  target: [128, 18, 50],ghost: null }
   },
   saints: [
     {
@@ -64,7 +65,7 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeIncisedPierTexture, makeGospelsFolioTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeIncisedPierTexture, makeGospelsFolioTexture } = ctx;
 
     const matRed     = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#ba7554', 'rgba(72,36,22,0.34)', 3, 3), roughness: 0.88 });
     const matDarkRed = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#9c5c40', 'rgba(54,26,16,0.38)', 3, 3), roughness: 0.92 });
@@ -173,7 +174,7 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
     addBox(body, 1.2, 7.6, 6.5, -4.1, 3.8, -7.2, matRed);
     addBox(body, 8.6, 5.8, 1.2, 0, 2.9,  10.5, matDarkRed);
     addBox(body, 14, 7.2, 1.2, 11, 3.6, -4.4, matRed);
-    addBox(body, 14, 4.6, 1.2, 11, 2.3,  4.4, matDarkRed);
+    addShellBox('southShell', 14, 4.6, 1.2, 11, 2.3, 4.4, matDarkRed);
     addBox(body, 1.4, 10.6, 9.8, 18, 5.3, 0, matRed);
     [-2.4, 0, 2.4].forEach(function (lz) { addBox(body, 1.65, 4.2, 1.15, 18, 5.4, lz, mat.glass); });
 
@@ -189,10 +190,10 @@ Peregrinatio.SCENE_HOST.register('lindisfarne', {
     // South Cloister Garth + Open Lindisfarne Gospels Scriptorium Lectern
     const cx = -11.5, cz = 18.5, ch = 10.5;
     addBox(body, 21, 2.6, 1.0, cx, 1.3, cz - ch, matDarkRed);
-    addBox(body, 21, 4.2, 1.2, cx, 2.1, cz + ch, matRed);
+    addShellBox('cloisterSouthShell', 21, 4.2, 1.2, cx, 2.1, cz + ch, matRed);
     addBox(body, 1.1, 3.4, 21, cx - ch, 1.7, cz, matRed);
     addBox(body, 1.2, 4.6, 21, cx + ch, 2.3, cz, matRed);
-    addBox(body, 24, 5.2, 6.5, cx + 1, 2.6, cz + ch + 3.6, matDarkRed);
+    addShellBox('cloisterSouthShell', 24, 5.2, 6.5, cx + 1, 2.6, cz + ch + 3.6, matDarkRed);
     addBox(body, 8.5, 4.8, 12, cx + ch + 4.5, 2.4, cz - 1, matRed);
 
     const lectern = new THREE.Group(); lectern.position.set(cx + 6.5, 0.35, cz - 6.5);

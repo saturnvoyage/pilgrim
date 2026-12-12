@@ -368,14 +368,15 @@
             '</div>' +
           '</div>'
         ) : '') +
-        '<div class="durham-bottom-bar">' +
-          '<button type="button" class="durham-bar-toggle" aria-expanded="true" title="Hide or show cathedral controls">' +
-            '<span class="durham-bar-toggle-label">Hide Controls ▾</span>' +
+        '<div class="durham-bottom-bar collapsed">' +
+          '<button type="button" class="durham-bar-toggle" aria-expanded="false" title="Hide or show cathedral controls">' +
+            '<span class="durham-bar-toggle-label">Show Controls ▴</span>' +
           '</button>' +
           '<div class="durham-bar-body">' +
             '<div class="viewpoint-group" role="group" aria-label="Camera Viewpoints">' + vpButtons + '</div>' +
             '<div class="mode-group">' +
               '<button type="button" class="vp-btn" data-action="layer-toggle">' + toggleLabel + '</button>' +
+              '<button type="button" class="vp-btn" data-action="ghost-walls">Ghost Walls</button>' +
               (hasMonk ? '<button type="button" class="vp-btn vp-btn-accent" data-action="monk-mode">Walk as Monk (M)</button>' : '') +
             '</div>' +
             '<div class="controls-legend">' +
@@ -383,6 +384,9 @@
             '</div>' +
           '</div>' +
         '</div>' +
+        '<footer class="scene-credits">' +
+          '<span>Soli Deo Gloria · © <span class="dynamic-year">' + new Date().getFullYear() + '</span> Hilda Xiao · MIT License</span>' +
+        '</footer>' +
       '</div>';
 
     document.body.appendChild(section);
@@ -419,6 +423,111 @@
     /* Toggle state (default: roof visible & button cuts away; if toggleInitialVisible===false, button reconstructs) */
     const toggleStartsVisible = spec.toggleInitialVisible !== false;
     let toggleActive = false;
+
+    /* Named architectural wall/roof shell registry for non-destructive scene transparency */
+    const shellGroups = {};
+    const shellTargets = {};
+    let manualGhostAll = false;
+    let activeViewpointKey = defaultKey;
+
+    function getShellGroup(name) {
+      if (!shellGroups[name]) {
+        const g = new THREE.Group();
+        g.name = 'shell-' + name;
+        shellGroups[name] = { group: g, mats: [], currentOpacity: 1.0, isTransparent: false };
+        shellTargets[name] = 1.0;
+      }
+      return shellGroups[name];
+    }
+
+    function cloneMatForShell(shellName, baseMat) {
+      const sh = getShellGroup(shellName);
+      if (!sh._matMap) sh._matMap = new Map();
+      if (sh._matMap.has(baseMat)) return sh._matMap.get(baseMat);
+      const cloned = baseMat.clone();
+      sh._matMap.set(baseMat, cloned);
+      sh.mats.push(cloned);
+      return cloned;
+    }
+
+    function addShellMesh(shellName, mesh, parentOverride) {
+      const sh = getShellGroup(shellName);
+      mesh.traverse(function (child) {
+        if (child.isMesh && child.material) {
+          if (Array.isArray(child.material)) {
+            child.material = child.material.map(function (m) { return cloneMatForShell(shellName, m); });
+          } else {
+            child.material = cloneMatForShell(shellName, child.material);
+          }
+        }
+      });
+      (parentOverride || sh.group).add(mesh);
+      return mesh;
+    }
+
+    function addShellBox(shellName, w, h, d, x, y, z, baseMat, parentOverride) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloneMatForShell(shellName, baseMat));
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      (parentOverride || getShellGroup(shellName).group).add(m);
+      return m;
+    }
+
+    function recomputeShellTargets() {
+      const vp = viewpoints[activeViewpointKey];
+      const ghostSpec = (!monkMode && vp && vp.ghost) ? vp.ghost : null;
+      const ghostOpacity = (ghostSpec && typeof ghostSpec.opacity === 'number') ? ghostSpec.opacity : 0.14;
+
+      Object.keys(shellGroups).forEach(function (name) {
+        let target = 1.0;
+        if (manualGhostAll && !monkMode) {
+          target = 0.15;
+        } else if (ghostSpec && Array.isArray(ghostSpec.shells) && ghostSpec.shells.indexOf(name) !== -1) {
+          target = ghostOpacity;
+        }
+        shellTargets[name] = target;
+      });
+
+      /* Sync roof opacity/cutaway cleanly without modifying roof geometry */
+      if (roofGroup) {
+        const vpWantsRoofGhost = !!(ghostSpec && ghostSpec.roof);
+        const shouldHideRoof = toggleStartsVisible
+          ? (toggleActive || vpWantsRoofGhost)
+          : !toggleActive;
+        roofGroup.visible = !shouldHideRoof;
+      }
+
+      if (viewEl) {
+        const ghostBtn = viewEl.querySelector('[data-action="ghost-walls"]');
+        if (ghostBtn) {
+          const anyGhosted = manualGhostAll || !!(ghostSpec && ghostSpec.shells && ghostSpec.shells.length);
+          ghostBtn.classList.toggle('active', anyGhosted && !monkMode);
+        }
+      }
+    }
+
+    function stepShellOpacity() {
+      Object.keys(shellGroups).forEach(function (name) {
+        const sh = shellGroups[name];
+        const target = shellTargets[name] !== undefined ? shellTargets[name] : 1.0;
+        if (Math.abs(sh.currentOpacity - target) < 0.008) {
+          sh.currentOpacity = target;
+        } else {
+          sh.currentOpacity += (target - sh.currentOpacity) * 0.16;
+        }
+        const wantTrans = sh.currentOpacity < 0.985;
+        for (let i = 0; i < sh.mats.length; i++) {
+          const m = sh.mats[i];
+          m.opacity = sh.currentOpacity;
+          if (m.transparent !== wantTrans) {
+            m.transparent = wantTrans;
+            m.depthWrite = !wantTrans;
+            m.needsUpdate = true;
+          }
+        }
+      });
+    }
 
     /* Orbit state */
     const orbit = {
@@ -492,6 +601,7 @@
     function setViewpoint(key) {
       const vp = viewpoints[key];
       if (!vp || !viewEl) return;
+      activeViewpointKey = key;
       if (monkMode) setMonkMode(false);
       orbit.tTheta = vp.theta;
       orbit.tPhi = vp.phi;
@@ -500,6 +610,7 @@
       viewEl.querySelectorAll('.vp-btn[data-vp]').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-vp') === key);
       });
+      recomputeShellTargets();
     }
 
     function setMonkMode(flag) {
@@ -515,6 +626,7 @@
         monkLook.yaw = spawn.yaw || 0;
         monkLook.pitch = 0.14;
       }
+      recomputeShellTargets();
     }
 
     function resizeViewport() {
@@ -531,6 +643,7 @@
       if (!active || !renderer || !scene || !camera) return;
 
       const t = nowMs * 0.001;
+      stepShellOpacity();
       const phaseMult = currentPhase === 'night' ? 2.25 : (currentPhase === 'dusk' ? 1.25 : 0.28);
       for (let i = 0; i < candleLights.length; i++) {
         const c = candleLights[i];
@@ -683,6 +796,8 @@
         roof: roofGroup,
         mat: mat,
         addBox: addBox,
+        addShellBox: addShellBox,
+        addShellMesh: addShellMesh,
         addCandle: addCandle,
         createGableRoof: createGableRoof,
         createLeanToRoof: createLeanToRoof,
@@ -693,6 +808,9 @@
         makeChequeredFloorTexture: makeChequeredFloorTexture,
         makeRubensTexture: makeRubensTexture,
         makeGospelsFolioTexture: makeGospelsFolioTexture
+      });
+      Object.keys(shellGroups).forEach(function (name) {
+        body.add(shellGroups[name].group);
       });
 
       /* Walkable Monk Avatar */
@@ -779,8 +897,16 @@
       if (layerBtn) {
         layerBtn.addEventListener('click', function () {
           toggleActive = !toggleActive;
-          roofGroup.visible = toggleStartsVisible ? !toggleActive : toggleActive;
           layerBtn.classList.toggle('active', toggleActive);
+          recomputeShellTargets();
+        });
+      }
+
+      const ghostBtn = viewEl.querySelector('[data-action="ghost-walls"]');
+      if (ghostBtn) {
+        ghostBtn.addEventListener('click', function () {
+          manualGhostAll = !manualGhostAll;
+          recomputeShellTargets();
         });
       }
 
@@ -855,7 +981,15 @@
         currentPhase = phase || currentPhase;
         initOnce();
         active = true;
-        if (viewEl) viewEl.classList.add('active');
+        if (viewEl) {
+          viewEl.classList.add('active');
+          const bar = viewEl.querySelector('.durham-bottom-bar');
+          const barToggle = viewEl.querySelector('.durham-bar-toggle');
+          const barLabel = viewEl.querySelector('.durham-bar-toggle-label');
+          if (bar) bar.classList.add('collapsed');
+          if (barToggle) barToggle.setAttribute('aria-expanded', 'false');
+          if (barLabel) barLabel.textContent = 'Show Controls ▴';
+        }
         applyPhaseLighting(currentPhase);
         global.requestAnimationFrame(resizeViewport);
       },

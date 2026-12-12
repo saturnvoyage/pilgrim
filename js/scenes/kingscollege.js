@@ -14,12 +14,12 @@ Peregrinatio.SCENE_HOST.register('kingscollege', {
   toggleLabel: 'Roof Cutaway',
   monkSpawn: { x: -49, z: 0, yaw: 0, boundsX: [-64, 42], boundsZ: [-30, 50] },
   viewpoints: {
-    aerial: { label: 'Full Aerial',   theta: -0.68, phi: 0.16, radius: 165, target: [0, 8, 12] },
-    backs:  { label: 'The Backs',     theta: -2.28, phi: 1.15, radius: 108, target: [-28, 18, 8] },
-    court:  { label: 'Front Court',   theta: 0.62,  phi: 1.12, radius: 96,  target: [8, 15, 22] },
-    fan:    { label: 'Fan Vaults',    theta: -3.10, phi: 1.42, radius: 28,  target: [-6, 14, 0] },
-    screen: { label: 'Organ Screen',  theta: -3.05, phi: 1.38, radius: 24,  target: [4, 9, 0] },
-    altar:  { label: 'Rubens Altar',  theta: -2.92, phi: 1.38, radius: 22,  target: [38, 6, 0] }
+    aerial: { label: 'Full Aerial',   theta: -0.68, phi: 0.16, radius: 165, target: [0, 8, 12],   ghost: null },
+    backs:  { label: 'The Backs',     theta: -2.28, phi: 1.15, radius: 108, target: [-28, 18, 8], ghost: null },
+    court:  { label: 'Front Court',   theta: 0.62,  phi: 1.12, radius: 96,  target: [8, 15, 22],  ghost: null },
+    fan:    { label: 'Fan Vaults',    theta: -2.55, phi: 1.34, radius: 42,  target: [-4, 15, 0],  ghost: { shells: ['westShell', 'southShell'], roof: false, opacity: 0.14 } },
+    screen: { label: 'Organ Screen',  theta: -2.52, phi: 1.28, radius: 36,  target: [0, 9, 0],    ghost: { shells: ['westShell', 'southShell'], roof: true, opacity: 0.14 } },
+    altar:  { label: 'Rubens Altar',  theta: -2.42, phi: 1.28, radius: 34,  target: [34, 6, 0],   ghost: { shells: ['southShell'], roof: true, opacity: 0.14 } }
   },
   saints: [
     {
@@ -63,7 +63,7 @@ Peregrinatio.SCENE_HOST.register('kingscollege', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addCandle, createGableRoof, makeAshlarTexture, makeStainedGlassTexture, makeChequeredFloorTexture, makeRubensTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, makeAshlarTexture, makeStainedGlassTexture, makeChequeredFloorTexture, makeRubensTexture } = ctx;
 
     const matOolitic = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#dfd0b2', 'rgba(86,70,48,0.24)', 3, 3), roughness: 0.84 });
     const matTrim    = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#c7b594', 'rgba(72,58,38,0.30)', 3, 3), roughness: 0.88 });
@@ -109,34 +109,33 @@ Peregrinatio.SCENE_HOST.register('kingscollege', {
       const bx = -44 + i * bayStep;
       [-7.2, 7.2].forEach(function (z) {
         const s = z > 0 ? 1 : -1;
-        // Deep lower buttress pier + stepped upper stage + square pinnacle
-        addBox(body, 1.6, 12, 4.2, bx, 6, z + s * 1.9, matOolitic);
-        addBox(body, 1.35, 16.5, 2.4, bx, 20.25, z + s * 1.0, matOolitic);
-        addBox(body, 1.15, 6.4, 1.15, bx, 31.7, z + s * 0.6, matTrim);
+        const sh = z > 0 ? 'southShell' : 'northShell';
+        addShellBox(sh, 1.6, 12, 4.2, bx, 6, z + s * 1.9, matOolitic);
+        addShellBox(sh, 1.35, 16.5, 2.4, bx, 20.25, z + s * 1.0, matOolitic);
+        addShellBox(sh, 1.15, 6.4, 1.15, bx, 31.7, z + s * 0.6, matTrim);
       });
 
       if (i < 12) {
         const wx = bx + bayStep / 2;
         [-7.15, 7.15].forEach(function (z) {
           const s = z > 0 ? 1 : -1;
-          // Lower stone dado + tall Flemish stained-glass window + pierced parapet
-          addBox(body, bayStep - 1.4, 5.8, 0.9, wx, 2.9, z, matOolitic);
-          addBox(body, bayStep - 1.6, 18.8, 0.45, wx, 15.2, z, matFlemish);
-          addBox(body, bayStep, 3.8, 0.9, wx, 26.6, z, matTrim);
-          // Low side chantry chapels tucked between the deep buttresses (bays 2..11)
+          const sh = z > 0 ? 'southShell' : 'northShell';
+          addShellBox(sh, bayStep - 1.4, 5.8, 0.9, wx, 2.9, z, matOolitic);
+          addShellBox(sh, bayStep - 1.6, 18.8, 0.45, wx, 15.2, z, matFlemish);
+          addShellBox(sh, bayStep, 3.8, 0.9, wx, 26.6, z, matTrim);
           if (i >= 1 && i <= 10) {
-            addBox(body, bayStep - 1.5, 6.2, 3.4, wx, 3.1, z + s * 2.1, matOolitic);
-            addBox(body, bayStep - 1.5, 0.5, 3.6, wx, 6.3, z + s * 2.1, mat.lead);
+            addShellBox(sh, bayStep - 1.5, 6.2, 3.4, wx, 3.1, z + s * 2.1, matOolitic);
+            addShellBox(sh, bayStep - 1.5, 0.5, 3.6, wx, 6.3, z + s * 2.1, mat.lead);
           }
         });
       }
     }
 
-    /* West Front (Open Portal for Monk!) & Great West Window */
-    addBox(body, 1.4, 28.5, 4.4, -44, 14.25, -5.0, matOolitic);
-    addBox(body, 1.4, 28.5, 4.4, -44, 14.25,  5.0, matOolitic);
-    addBox(body, 1.4, 22.5, 5.8, -44, 17.25, 0, matOolitic); // y=0..6.0 open portal
-    addBox(body, 1.6, 17.5, 10.6, -44, 17.2, 0, matFlemish); // Great West Window
+    /* West Front tagged westShell so Fan Vaults & Organ Screen views look cleanly inside */
+    addShellBox('westShell', 1.4, 28.5, 4.4, -44, 14.25, -5.0, matOolitic);
+    addShellBox('westShell', 1.4, 28.5, 4.4, -44, 14.25,  5.0, matOolitic);
+    addShellBox('westShell', 1.4, 22.5, 5.8, -44, 17.25, 0, matOolitic);
+    addShellBox('westShell', 1.6, 17.5, 10.6, -44, 17.2, 0, matFlemish);
 
     /* East Front & Great East Window (Crucifixion) */
     addBox(body, 1.5, 28.5, 14.4, 44, 14.25, 0, matOolitic);

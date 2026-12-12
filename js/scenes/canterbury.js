@@ -16,13 +16,13 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
   toggleLabel: 'Roof Cutaway',
   monkSpawn: { x: -84, z: 0, yaw: 0, boundsX: [-96, 82], boundsZ: [-72, 60] },
   viewpoints: {
-    aerial:     { label: 'Full Aerial',    theta: -0.60, phi: 0.16, radius: 225, target: [4, 10, -8] },
-    west:       { label: 'Bell Harry & West', theta: -2.38, phi: 1.15, radius: 145, target: [-42, 22, 6] },
-    cloister:   { label: 'Great Cloister', theta: -0.78, phi: 1.05, radius: 98,  target: [-32, 8, -36] },
-    martyrdom:  { label: 'Martyrdom',      theta: -2.45, phi: 1.32, radius: 30,  target: [-10, 6, -24] },
-    nave:       { label: 'Nave & Pulpitum',theta: -3.12, phi: 1.44, radius: 36,  target: [-18, 10, 0] },
-    trinity:    { label: "Becket's Candle",theta: -2.85, phi: 1.35, radius: 22,  target: [56, 6, 0] },
-    corona:     { label: 'The Corona',     theta: 0.82,  phi: 1.18, radius: 66,  target: [72, 12, 0] }
+    aerial:     { label: 'Full Aerial',       theta: -0.60, phi: 0.16, radius: 225, target: [4, 10, -8],   ghost: null },
+    west:       { label: 'Bell Harry & West', theta: -2.38, phi: 1.15, radius: 145, target: [-42, 22, 6],  ghost: null },
+    cloister:   { label: 'Great Cloister',    theta: -0.78, phi: 1.05, radius: 98,  target: [-32, 8, -36], ghost: null },
+    martyrdom:  { label: 'Martyrdom',         theta: -2.32, phi: 1.24, radius: 36,  target: [-10, 5, -22], ghost: { shells: ['northShell'], roof: true, opacity: 0.14 } },
+    nave:       { label: 'Nave & Pulpitum',   theta: -2.56, phi: 1.26, radius: 56,  target: [-22, 10, 0],  ghost: { shells: ['westShell', 'southShell'], roof: true, opacity: 0.14 } },
+    trinity:    { label: "Becket's Candle",   theta: -2.45, phi: 1.24, radius: 34,  target: [56, 5, 0],    ghost: { shells: ['southShell'], roof: true, opacity: 0.14 } },
+    corona:     { label: 'The Corona',        theta: 0.82,  phi: 1.18, radius: 66,  target: [72, 12, 0],   ghost: null }
   },
   saints: [
     {
@@ -67,7 +67,7 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     }
   ],
   build: function (ctx) {
-    const { scene, body, roof, mat, addBox, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
+    const { scene, body, roof, mat, addBox, addShellBox, addShellMesh, addCandle, createGableRoof, createLeanToRoof, createRibArch, makeAshlarTexture, makeStainedGlassTexture } = ctx;
 
     /* Warm Pale Caen Limestone */
     const matCaen = new THREE.MeshStandardMaterial({ map: makeAshlarTexture('#dfd4be', 'rgba(84,72,56,0.25)', 4, 4), roughness: 0.85 });
@@ -79,29 +79,30 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     addBox(body, 18, 0.6, 56, -10, 0.3, 0, matTrim); // Western transepts
     addBox(body, 16, 0.6, 52,  32, 0.3, 0, matTrim); // Eastern choir transepts
 
-    /* 1. NAVE (-68..-18) & CHOIR (-2..+46) WALLS & CLERESTORY */
-    addBox(body, 50, 14, 1.4, -43, 7, -13, matCaen);
-    addBox(body, 50, 14, 1.4, -43, 7,  13, matCaen);
-    addBox(body, 50, 13, 1.2, -43, 20.5, -6.8, matCaen);
-    addBox(body, 50, 13, 1.2, -43, 20.5,  6.8, matCaen);
+    /* 1. NAVE & CHOIR WALLS tagged into northShell / southShell for non-destructive scene ghosting */
+    addShellBox('northShell', 50, 14, 1.4, -43, 7, -13, matCaen);
+    addShellBox('southShell', 50, 14, 1.4, -43, 7,  13, matCaen);
+    addShellBox('northShell', 50, 13, 1.2, -43, 20.5, -6.8, matCaen);
+    addShellBox('southShell', 50, 13, 1.2, -43, 20.5,  6.8, matCaen);
 
-    addBox(body, 48, 14, 1.4, 22, 7, -12.5, matCaen);
-    addBox(body, 48, 14, 1.4, 22, 7,  12.5, matCaen);
-    addBox(body, 48, 13, 1.2, 22, 20.5, -6.8, matCaen);
-    addBox(body, 48, 13, 1.2, 22, 20.5,  6.8, matCaen);
+    addShellBox('northShell', 48, 14, 1.4, 22, 7, -12.5, matCaen);
+    addShellBox('southShell', 48, 14, 1.4, 22, 7,  12.5, matCaen);
+    addShellBox('northShell', 48, 13, 1.2, 22, 20.5, -6.8, matCaen);
+    addShellBox('southShell', 48, 13, 1.2, 22, 20.5,  6.8, matCaen);
 
     for (let x = -64; x <= 42; x += 8.2) {
       if (Math.abs(x + 10) < 10 || Math.abs(x - 32) < 9) continue;
-      [-14.1, 14.1].forEach(function (z) { addBox(body, 1.5, 15, 2.0, x, 7.5, z, matTrim); });
-      [-7.0, 7.0].forEach(function (z) { addBox(body, 3.0, 6.8, 1.4, x, 20.8, z, matMiracle); });
+      addShellBox('northShell', 1.5, 15, 2.0, x, 7.5, -14.1, matTrim);
+      addShellBox('southShell', 1.5, 15, 2.0, x, 7.5,  14.1, matTrim);
+      addShellBox('northShell', 3.0, 6.8, 1.4, x, 20.8, -7.0, matMiracle);
+      addShellBox('southShell', 3.0, 6.8, 1.4, x, 20.8,  7.0, matMiracle);
     }
 
-    /* 2. DOUBLE TRANSEPTS: Western (x = -10, Martyrdom in NW) & Eastern (x = +32) */
-    // Western Transepts (z = -28..+28)
-    addBox(body, 1.4, 26, 20, -18, 13, -18, matCaen);
-    addBox(body, 1.4, 26, 20,  -2, 13, -18, matCaen);
-    addBox(body, 16, 26, 1.6, -10, 13, -28, matCaen);
-    addBox(body, 7.6, 14, 1.9, -10, 14, -28, matMiracle);
+    /* 2. DOUBLE TRANSEPTS: Western NW Transept walls tagged northShell for Martyrdom sightline */
+    addShellBox('northShell', 1.4, 26, 20, -18, 13, -18, matCaen);
+    addShellBox('northShell', 1.4, 26, 20,  -2, 13, -18, matCaen);
+    addShellBox('northShell', 16, 26, 1.6, -10, 13, -28, matCaen);
+    addShellBox('northShell', 7.6, 14, 1.9, -10, 14, -28, matMiracle);
     // Altar of the Sword's Point in NW Transept (The Martyrdom)
     addBox(body, 2.2, 1.1, 1.2, -10, 0.85, -24.8, mat.crimson);
     addBox(body, 0.2, 2.4, 0.2, -10, 2.5, -25.1, mat.gold);
@@ -125,9 +126,8 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
 
     /* 3. ELEVATED TRINITY CHAPEL (+46..+66) & THE CORONA ROTUNDA (+66..+78) */
     addBox(body, 20, 2.2, 22, 56, 1.1, 0, matTrim); // Raised pilgrims' platform
-    addBox(body, 20, 24, 1.4, 56, 12, -11, matCaen);
-    addBox(body, 20, 24, 1.4, 56, 12,  11, matCaen);
-    // Paired Purbeck marble arcade columns & Miracle Windows
+    addShellBox('northShell', 20, 24, 1.4, 56, 12, -11, matCaen);
+    addShellBox('southShell', 20, 24, 1.4, 56, 12,  11, matCaen);
     for (let tx = 49; tx <= 63; tx += 4.6) {
       [-6.2, 6.2].forEach(function (tz) {
         const col1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 12, 10), mat.marble);
@@ -135,9 +135,8 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
         const col2 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 12, 10), mat.marble);
         col2.position.set(tx + 0.55, 8.2, tz); body.add(col2);
       });
-      [-11.2, 11.2].forEach(function (tz) {
-        addBox(body, 2.6, 11.5, 1.7, tx, 13.5, tz, matMiracle);
-      });
+      addShellBox('northShell', 2.6, 11.5, 1.7, tx, 13.5, -11.2, matMiracle);
+      addShellBox('southShell', 2.6, 11.5, 1.7, tx, 13.5,  11.2, matMiracle);
     }
     // St Thomas Becket's Shrine Site: single tall Sanctuary Candle on pale stone plinth
     addBox(body, 4.4, 0.45, 3.2, 56, 2.4, 0, matCaen);
@@ -176,9 +175,9 @@ Peregrinatio.SCENE_HOST.register('canterbury', {
     });
     // Projecting South-West Porch
     addBox(body, 6.2, 11.5, 5.2, -72.5, 5.75, 17.2, matCaen);
-    // West Front central bay above open West Portal (y=0..6.5 open for Monk!)
-    addBox(body, 2.2, 20, 10.8, -72.5, 16.5, 0, matCaen);
-    addBox(body, 2.5, 12.5, 6.6, -72.5, 17.2, 0, matMiracle);
+    // West Front central bay tagged westShell for Nave & Pulpitum sightline
+    addShellBox('westShell', 2.2, 20, 10.8, -72.5, 16.5, 0, matCaen);
+    addShellBox('westShell', 2.5, 12.5, 6.6, -72.5, 17.2, 0, matMiracle);
 
     /* 6. EXTRUDED DOUBLE-PITCHED GABLE ROOFS & OUTWARD LEAN-TO AISLE ROOFS */
     const nRoof = createGableRoof(50, 14.2, 6.4, mat.lead); nRoof.position.set(-43, 27, 0); roof.add(nRoof);

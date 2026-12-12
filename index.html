@@ -66,9 +66,10 @@
     </button>
 
     <div id="dock-panel" class="dock-panel">
+      <button type="button" id="dock-close" class="card-close" aria-label="Close Office controls">×</button>
       <div class="dock-section">
         <div class="dock-heading">Divine Office</div>
-        <p id="dock-antiphon" class="dock-antiphon">Iam lucis orto sidere</p>
+        <p id="dock-antiphon" class="dock-antiphon">Rector potens, verax Deus</p>
         <div class="phase-grid" role="group" aria-label="Liturgical Phase">
           <button type="button" class="dock-btn" data-set-phase="auto">Auto</button>
           <button type="button" class="dock-btn" data-set-phase="dawn">Lauds</button>
@@ -84,9 +85,11 @@
         <div class="dock-heading">Sacred Chant &amp; Bells</div>
         <div class="audio-row">
           <button type="button" id="btn-chant-toggle" class="dock-btn dock-btn-primary">Chant: Off</button>
-          <button type="button" id="btn-chant-next" class="dock-btn" title="Next Chant">Next ↻</button>
+          <button type="button" id="btn-chant-prev" class="dock-btn" title="Previous Chant">↺</button>
+          <button type="button" id="btn-chant-next" class="dock-btn" title="Next Chant">↻</button>
         </div>
         <div id="chant-title" class="chant-title">O Lux Beata Trinitas</div>
+        <div id="chant-mode" class="chant-mode">Mode I · Dorian · Vespers Hymn (1/8)</div>
         <label class="volume-row" for="chant-volume">
           <span>Vol</span>
           <input type="range" id="chant-volume" min="0" max="1" step="0.02" value="0.45" />
@@ -150,42 +153,37 @@
         <div class="index-group">
           <div class="index-group-label">3D Sanctuaries (5)</div>
           <ul class="index-link-list">
-            <li><a href="#shrine/lindisfarne" class="index-link">Holy Island of Lindisfarne</a></li>
-            <li><a href="#shrine/durham" class="index-link">Durham Cathedral</a></li>
-            <li><a href="#shrine/york" class="index-link">York Minster</a></li>
-            <li><a href="#shrine/kingscollege" class="index-link">King's College Chapel</a></li>
-            <li><a href="#shrine/canterbury" class="index-link">Canterbury Cathedral</a></li>
+            <li><a href="#shrine/lindisfarne" class="index-link index-link-3d"><span>Holy Island of Lindisfarne</span><span class="index-3d-tag">3D</span></a></li>
+            <li><a href="#shrine/durham" class="index-link index-link-3d"><span>Durham Cathedral</span><span class="index-3d-tag">3D</span></a></li>
+            <li><a href="#shrine/york" class="index-link index-link-3d"><span>York Minster</span><span class="index-3d-tag">3D</span></a></li>
+            <li><a href="#shrine/kingscollege" class="index-link index-link-3d"><span>King's College Chapel</span><span class="index-3d-tag">3D</span></a></li>
+            <li><a href="#shrine/canterbury" class="index-link index-link-3d"><span>Canterbury Cathedral</span><span class="index-3d-tag">3D</span></a></li>
           </ul>
         </div>
         <div class="index-group">
-          <div class="index-group-label">Manuscript Folios (16)</div>
+          <div class="index-group-label">In Development (21)</div>
           <ul class="index-link-list">
-            <li><a href="#shrine/iona" class="index-link">Iona Abbey</a></li>
-            <li><a href="#shrine/standrews" class="index-link">St Andrews Cathedral</a></li>
-            <li><a href="#shrine/whithorn" class="index-link">Whithorn Priory</a></li>
-            <li><a href="#shrine/hexham" class="index-link">Hexham Abbey</a></li>
-            <li><a href="#shrine/downpatrick" class="index-link">Down Cathedral</a></li>
-            <li><a href="#shrine/beverley" class="index-link">Beverley Minster</a></li>
-            <li><a href="#shrine/holywell" class="index-link">St Winefride's Well</a></li>
-            <li><a href="#shrine/walsingham-anglican" class="index-link">Shrine of Our Lady of Walsingham</a></li>
-            <li><a href="#shrine/slipper-chapel" class="index-link">Slipper Chapel (Catholic National Shrine)</a></li>
-            <li><a href="#shrine/ely" class="index-link">Ely Cathedral</a></li>
-            <li><a href="#shrine/stdavids" class="index-link">St Davids Cathedral</a></li>
-            <li><a href="#shrine/stalbans" class="index-link">St Albans Cathedral</a></li>
-            <li><a href="#shrine/westminster" class="index-link">Westminster Abbey</a></li>
-            <li><a href="#shrine/winchester" class="index-link">Winchester Cathedral</a></li>
-            <li><a href="#shrine/glastonbury" class="index-link">Glastonbury Abbey</a></li>
-            <li><a href="#shrine/aylesford" class="index-link">Aylesford Priory (The Friars)</a></li>
-          </ul>
-        </div>
-        <div class="index-group">
-          <div class="index-group-label">In Preparation (5)</div>
-          <ul class="index-link-list">
-            <li><a href="#shrine/glasgow" class="index-link">Glasgow Cathedral</a></li>
-            <li><a href="#shrine/bardsey" class="index-link">Bardsey Island (Ynys Enlli)</a></li>
-            <li><a href="#shrine/burystedmunds" class="index-link">Bury St Edmunds Abbey</a></li>
-            <li><a href="#shrine/worcester" class="index-link">Worcester Cathedral</a></li>
-            <li><a href="#shrine/chichester" class="index-link">Chichester Cathedral</a></li>
+            <li><a href="#shrine/iona" class="index-link index-link-dev"><span>Iona Abbey</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/standrews" class="index-link index-link-dev"><span>St Andrews Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/whithorn" class="index-link index-link-dev"><span>Whithorn Priory</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/hexham" class="index-link index-link-dev"><span>Hexham Abbey</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/downpatrick" class="index-link index-link-dev"><span>Down Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/beverley" class="index-link index-link-dev"><span>Beverley Minster</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/holywell" class="index-link index-link-dev"><span>St Winefride's Well</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/walsingham-anglican" class="index-link index-link-dev"><span>Shrine of Our Lady of Walsingham</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/slipper-chapel" class="index-link index-link-dev"><span>Slipper Chapel (Catholic National Shrine)</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/ely" class="index-link index-link-dev"><span>Ely Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/stdavids" class="index-link index-link-dev"><span>St Davids Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/stalbans" class="index-link index-link-dev"><span>St Albans Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/westminster" class="index-link index-link-dev"><span>Westminster Abbey</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/winchester" class="index-link index-link-dev"><span>Winchester Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/glastonbury" class="index-link index-link-dev"><span>Glastonbury Abbey</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/aylesford" class="index-link index-link-dev"><span>Aylesford Priory (The Friars)</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/glasgow" class="index-link index-link-dev"><span>Glasgow Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/bardsey" class="index-link index-link-dev"><span>Bardsey Island (Ynys Enlli)</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/burystedmunds" class="index-link index-link-dev"><span>Bury St Edmunds Abbey</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/worcester" class="index-link index-link-dev"><span>Worcester Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
+            <li><a href="#shrine/chichester" class="index-link index-link-dev"><span>Chichester Cathedral</span><span class="index-dev-tag">Dev</span></a></li>
           </ul>
         </div>
       </nav>
@@ -200,8 +198,7 @@
         </div>
         <div class="map-legend">
           <span class="leg-item"><i class="leg-dot leg-3d"></i>3D Sanctuary (5)</span>
-          <span class="leg-item"><i class="leg-dot leg-active"></i>Active Folio (16)</span>
-          <span class="leg-item"><i class="leg-dot leg-planned"></i>In Preparation (5)</span>
+          <span class="leg-item"><i class="leg-dot leg-planned"></i>In Development (21)</span>
         </div>
       </div>
 
@@ -293,10 +290,10 @@
         </div>
       </div>
 
-      <!-- Collapsible Bottom Control Bar -->
-      <div id="durham-bottom-bar" class="durham-bottom-bar">
-        <button type="button" id="durham-bar-toggle" class="durham-bar-toggle" aria-expanded="true" title="Hide or show cathedral controls">
-          <span id="durham-bar-toggle-label">Hide Controls ▾</span>
+      <!-- Collapsible Bottom Control Bar (Closed by Default) -->
+      <div id="durham-bottom-bar" class="durham-bottom-bar collapsed">
+        <button type="button" id="durham-bar-toggle" class="durham-bar-toggle" aria-expanded="false" title="Hide or show cathedral controls">
+          <span id="durham-bar-toggle-label">Show Controls ▴</span>
         </button>
         <div id="durham-bar-body" class="durham-bar-body">
           <div class="viewpoint-group" role="group" aria-label="Camera Viewpoints">
@@ -309,6 +306,7 @@
           </div>
           <div class="mode-group">
             <button type="button" id="btn-roof-cut" class="vp-btn">Roof Cutaway</button>
+            <button type="button" id="btn-durham-ghost" class="vp-btn">Ghost Walls</button>
             <button type="button" id="btn-monk-mode" class="vp-btn vp-btn-accent">Walk as Monk (M)</button>
           </div>
           <div class="controls-legend">
@@ -316,6 +314,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Quiet Bottom-Right Dynamic MIT Credits -->
+      <footer class="scene-credits">
+        <span>Soli Deo Gloria · © <span class="dynamic-year">2026</span> Hilda Xiao · MIT License</span>
+      </footer>
     </div>
   </section>
 
@@ -375,36 +378,6 @@
       if (!P.SCENES || !P.SCENES.york) queue.push('york.js');
       if (!P.SCENES || !P.SCENES.kingscollege) queue.push('kingscollege.js');
       if (!P.SCENES || !P.SCENES.canterbury) queue.push('canterbury.js');
-      if (!P.SCENES || !P.SCENES.lindisfarne) queue.push('lindisfarne.js');
-      if (!P.APP) queue.push('app.js');
-      if (!queue.length) return;
-      (function loadNext(i) {
-        if (i >= queue.length) return;
-        var s = document.createElement('script');
-        s.src = queue[i];
-        s.onload = s.onerror = function () { loadNext(i + 1); };
-        document.body.appendChild(s);
-      })(0);
-    });
-  </script>
-  <script defer src="js/modules/audio.js"></script>
-  <script defer src="js/modules/map.js"></script>
-  <script defer src="js/modules/scene-host.js"></script>
-  <script defer src="js/scenes/durham.js"></script>
-  <script defer src="js/scenes/york.js"></script>
-  <script defer src="js/scenes/lindisfarne.js"></script>
-  <script defer src="js/app.js"></script>
-  <script>
-    /* Fallback loader: if scripts were uploaded flat to the repo root instead of js/ subfolders */
-    window.addEventListener('load', function () {
-      var P = (window.Peregrinatio = window.Peregrinatio || {});
-      var queue = [];
-      if (!P.DATA) queue.push('shrines.js');
-      if (!P.AUDIO) queue.push('audio.js');
-      if (!P.MAP) queue.push('map.js');
-      if (!P.SCENE_HOST) queue.push('scene-host.js');
-      if (!P.DURHAM) queue.push('durham.js');
-      if (!P.SCENES || !P.SCENES.york) queue.push('york.js');
       if (!P.SCENES || !P.SCENES.lindisfarne) queue.push('lindisfarne.js');
       if (!P.APP) queue.push('app.js');
       if (!queue.length) return;

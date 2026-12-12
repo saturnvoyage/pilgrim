@@ -21,27 +21,14 @@ Released under the [MIT License](./LICENSE).
 
 - **Illuminated Map of Great Britain & Northern Ireland**
   - Custom vector cartography featuring coastlines, rivers, mountain ridges, medieval pilgrimage routes, and 10 historic cities.
-  - Smooth damped pan and zoom (mouse drag with inertia, zoom-to-cursor wheel, pinch-to-zoom, keyboard navigation) plus a collapsible **Index (26)** directory.
-  - **21 active shrines** (5 with full interactive 3D sanctuaries, 16 manuscript folios) and **5 planned development slots**.
-- **Liturgical Day–Night Cycle & Horologium**
-  - Four-state canonical cycle (**Lauds**, **Sext**, **Vespers**, **Compline**) synchronized with a top-right astronomical dial.
-  - Nocturnal view transitions the entire interface and renders candlelit halos across shrines and 3D interiors.
-- **Procedural Sacred Audio**
-  - Synthesized Web Audio API Dorian-mode chant rotating across four medieval hymn settings, with bronze church bells tolling at `06:00`, `12:00`, `18:00`, and `24:00` when audio is enabled.
-- **5 Interactive 3D Sanctuaries (1:1 m Proportional Massing, Zero Cones, Walk as Monk `M`)**
-  - **Durham Cathedral (`#shrine/durham`):** 66 m two-stage central tower, 44 m twin western towers, Galilee Chapel undercroft, East Rose Window, South Cloister Garth, St Cuthbert & St Bede medallions.
-  - **York Minster (`#shrine/york`):** 72 m central lantern tower, 60 m pinnacled western towers, procedural stained glass (*Great East Window*, *Heart of Yorkshire*, *Five Sisters*, *Rose Window*), Octagonal Chapter House, Quire Screen & Grand Organ, St William & St Paulinus medallions.
-  - **King's College Chapel, Cambridge (`#shrine/kingscollege`):** 12-bay Perpendicular vessel, flared fan vaults, Tudor ogee-domed corner turrets, Flemish stained glass, Rubens's *Adoration of the Magi*, River Cam & The Backs, King Henry VI & St Nicholas medallions.
-  - **Canterbury Cathedral (`#shrine/canterbury`):** 72 m Bell Harry Tower, twin western towers, double transepts, NW Martyrdom, elevated Trinity Chapel with St Thomas Becket's vigil candle, The Corona, Great Cloister & Christ Church Gate, St Augustine & St Thomas Becket medallions.
-  - **Lindisfarne Priory (`#shrine/lindisfarne`):** Reddish-ochre Northumbrian ruins, iconic chevron-ringed Rainbow Arch, **Reconstruct Norman Priory** toggle, open *Lindisfarne Gospels* Scriptorium lectern, St Cuthbert's Isle & Beblowe Crag, St Aidan & St Eadfrith medallions.
+  - Smooth damped pan and zoom (mouse drag with inertia, zoom-to-cursor wheel, pinch-to-zoom, keyboard navigation) plus a collapsible 
 
 ## Shrine Roster
 
 | Status | Count | Sites |
 | :--- | :---: | :--- |
-| **Interactive 3D + Folio** | 5 | Durham Cathedral, York Minster, King's College Chapel (Cambridge), Canterbury Cathedral, Holy Island of Lindisfarne |
-| **Active Map + Folio** | 16 | Iona Abbey, Whithorn Priory, St Andrews Cathedral, Hexham Abbey, Beverley Minster, Down Cathedral, St Winefride's Well, Walsingham (Anglican), Slipper Chapel (Catholic), Ely Cathedral, St Davids Cathedral, St Albans Cathedral, Westminster Abbey, Winchester Cathedral, Glastonbury Abbey, Aylesford Priory |
-| **Development Slots** | 5 | Glasgow Cathedral, Bardsey Island (Ynys Enlli), Bury St Edmunds Abbey, Worcester Cathedral, Chichester Cathedral |
+| **Interactive 3D Sanctuary** | 5 | Durham Cathedral, York Minster, King's College Chapel (Cambridge), Canterbury Cathedral, Holy Island of Lindisfarne |
+| **In Development (Map + Folio)** | 21 | Iona Abbey, Whithorn Priory, St Andrews Cathedral, Hexham Abbey, Beverley Minster, Down Cathedral, St Winefride's Well, Walsingham (Anglican), Slipper Chapel (Catholic), Ely Cathedral, St Davids Cathedral, St Albans Cathedral, Westminster Abbey, Winchester Cathedral, Glastonbury Abbey, Aylesford Priory, Glasgow Cathedral, Bardsey Island (Ynys Enlli), Bury St Edmunds Abbey, Worcester Cathedral, Chichester Cathedral |
 
 ## Repository Structure
 

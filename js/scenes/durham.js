@@ -8,6 +8,7 @@
 
   let initialized = false;
   let active = false;
+  let viewEl = null;
   let hostEl = null;
   let renderer = null;
   let scene = null;
@@ -24,6 +25,83 @@
   let sunShafts = [];
   let roofGroup = null;
   let roofCut = false;
+  let manualGhostAll = false;
+  let activeVpKey = 'west';
+
+  /* Non-destructive architectural wall shell transparency registry */
+  const shellGroups = {};
+  const shellTargets = {};
+
+  function getShell(name) {
+    if (!shellGroups[name]) {
+      const g = new THREE.Group();
+      g.name = 'durham-shell-' + name;
+      shellGroups[name] = { group: g, mats: [], matMap: new Map(), currentOpacity: 1.0 };
+      shellTargets[name] = 1.0;
+    }
+    return shellGroups[name];
+  }
+
+  function shellMat(name, baseMat) {
+    const sh = getShell(name);
+    if (sh.matMap.has(baseMat)) return sh.matMap.get(baseMat);
+    const cloned = baseMat.clone();
+    sh.matMap.set(baseMat, cloned);
+    sh.mats.push(cloned);
+    return cloned;
+  }
+
+  function addShellBox(shellName, w, h, d, x, y, z, baseMat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), shellMat(shellName, baseMat));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    getShell(shellName).group.add(m);
+    return m;
+  }
+
+  function recomputeShellTargets() {
+    const vp = VIEWPOINTS[activeVpKey];
+    const ghost = (!monkMode && vp && vp.ghost) ? vp.ghost : null;
+    const ghostOp = (ghost && typeof ghost.opacity === 'number') ? ghost.opacity : 0.14;
+
+    Object.keys(shellGroups).forEach(function (name) {
+      let target = 1.0;
+      if (manualGhostAll && !monkMode) target = 0.15;
+      else if (ghost && ghost.shells && ghost.shells.indexOf(name) !== -1) target = ghostOp;
+      shellTargets[name] = target;
+    });
+
+    if (roofGroup) {
+      roofGroup.visible = !(roofCut || !!(ghost && ghost.roof));
+    }
+    if (viewEl) {
+      const gBtn = viewEl.querySelector('#btn-durham-ghost');
+      if (gBtn) {
+        const anyG = manualGhostAll || !!(ghost && ghost.shells && ghost.shells.length);
+        gBtn.classList.toggle('active', anyG && !monkMode);
+      }
+    }
+  }
+
+  function stepShellOpacity() {
+    Object.keys(shellGroups).forEach(function (name) {
+      const sh = shellGroups[name];
+      const target = shellTargets[name] !== undefined ? shellTargets[name] : 1.0;
+      if (Math.abs(sh.currentOpacity - target) < 0.008) sh.currentOpacity = target;
+      else sh.currentOpacity += (target - sh.currentOpacity) * 0.16;
+      const wantTrans = sh.currentOpacity < 0.985;
+      for (let i = 0; i < sh.mats.length; i++) {
+        const m = sh.mats[i];
+        m.opacity = sh.currentOpacity;
+        if (m.transparent !== wantTrans) {
+          m.transparent = wantTrans;
+          m.depthWrite = !wantTrans;
+          m.needsUpdate = true;
+        }
+      }
+    });
+  }
 
   /* Unrestricted spherical orbit state */
   const orbit = {
@@ -319,29 +397,23 @@
     addBox(cat, 18, 0.6, 54, 0, 0.3, 0, matDarkStone);
     addBox(cat, 14, 0.6, 42, 54.5, 0.3, 0, matDarkStone);
 
-    /* 1. NAVE & CHOIR WALLS, CLERESTORY & BUTTRESSES (Open West Portal for Monk Entry) */
-    // Nave side aisle outer walls (z = ±12.25)
-    addBox(cat, 48, 12, 1.4, -31, 6, -12.25, matStone);
-    addBox(cat, 48, 12, 1.4, -31, 6, 12.25, matStone);
-    // Nave clerestory upper walls (z = ±6.4, height 12..23m)
-    addBox(cat, 48, 11, 1.2, -31, 17.5, -6.4, matStone);
-    addBox(cat, 48, 11, 1.2, -31, 17.5, 6.4, matStone);
+    /* 1. NAVE & CHOIR WALLS, CLERESTORY & BUTTRESSES (Tagged into northShell / southShell for non-destructive ghosting) */
+    addShellBox('northShell', 48, 12, 1.4, -31, 6, -12.25, matStone);
+    addShellBox('southShell', 48, 12, 1.4, -31, 6, 12.25, matStone);
+    addShellBox('northShell', 48, 11, 1.2, -31, 17.5, -6.4, matStone);
+    addShellBox('southShell', 48, 11, 1.2, -31, 17.5, 6.4, matStone);
 
-    // Choir aisle & clerestory walls (x = +7..+49)
-    addBox(cat, 42, 12, 1.4, 28, 6, -12.25, matStone);
-    addBox(cat, 42, 12, 1.4, 28, 6, 12.25, matStone);
-    addBox(cat, 42, 11, 1.2, 28, 17.5, -6.4, matStone);
-    addBox(cat, 42, 11, 1.2, 28, 17.5, 6.4, matStone);
+    addShellBox('northShell', 42, 12, 1.4, 28, 6, -12.25, matStone);
+    addShellBox('southShell', 42, 12, 1.4, 28, 6, 12.25, matStone);
+    addShellBox('northShell', 42, 11, 1.2, 28, 17.5, -6.4, matStone);
+    addShellBox('southShell', 42, 11, 1.2, 28, 17.5, 6.4, matStone);
 
-    // Stepped aisle buttresses & glowing clerestory lancets
     for (let x = -50; x <= 46; x += 8) {
       if (Math.abs(x) < 9) continue;
-      [-13.4, 13.4].forEach(function (z) {
-        addBox(cat, 1.4, 12.5, 1.8, x, 6.25, z, matDarkStone);
-      });
-      [-6.5, 6.5].forEach(function (z) {
-        addBox(cat, 2.0, 4.8, 1.4, x, 18.2, z, matGlassWarm);
-      });
+      addShellBox('northShell', 1.4, 12.5, 1.8, x, 6.25, -13.4, matDarkStone);
+      addShellBox('southShell', 1.4, 12.5, 1.8, x, 6.25,  13.4, matDarkStone);
+      addShellBox('northShell', 2.0, 4.8, 1.4, x, 18.2, -6.5, matGlassWarm);
+      addShellBox('southShell', 2.0, 4.8, 1.4, x, 18.2,  6.5, matGlassWarm);
     }
 
     /* 2. MAIN TRANSEPTS (z = -26..+26, width 14m) */
@@ -438,14 +510,13 @@
         addBox(cat, 1.1, 5.6, 1.1, -57.5 + pc[0], 43.8, tz + pc[1], matDarkStone);
       });
     });
-    // West Front central bay above open West Portal (leaving y=0..6.5 open for Monk walking!)
-    addBox(cat, 2.2, 17, 10, -56.5, 15, 0, matStone);
-    addBox(cat, 2.5, 8.5, 5.8, -56.5, 15.5, 0, matGlassWarm); // Great Decorated West Window
+    // West Front central bay above open West Portal (tagged westShell for unobstructed Nave view)
+    addShellBox('westShell', 2.2, 17, 10, -56.5, 15, 0, matStone);
+    addShellBox('westShell', 2.5, 8.5, 5.8, -56.5, 15.5, 0, matGlassWarm);
 
-    /* 6. CLIFF-HANGING GALILEE CHAPEL (x = -76..-62, Resting on Buttressed Undercroft Arches) */
-    addBox(cat, 14, 10.5, 22, -69, 5.25, 0, matStone);
-    // Shallow lead parapet roof on Galilee Chapel
-    addBox(cat, 14.4, 1.0, 22.4, -69, 10.8, 0, matLeadRoof);
+    /* 6. CLIFF-HANGING GALILEE CHAPEL (x = -76..-62 — outer enclosure tagged galileeShell so Bede's Tomb shines through!) */
+    addShellBox('galileeShell', 14, 10.5, 22, -69, 5.25, 0, matStone);
+    addShellBox('galileeShell', 14.4, 1.0, 22.4, -69, 10.8, 0, matLeadRoof);
     // Massive stepped stone undercroft piers gripping the western sandstone cliff down to river level
     [-8.5, -2.8, 2.8, 8.5].forEach(function (gz) {
       addBox(cat, 12, 16, 2.4, -71, -8, gz, matDarkStone);
@@ -626,6 +697,9 @@
     cloisterG.add(chRoof);
 
     cat.add(cloisterG);
+    Object.keys(shellGroups).forEach(function (name) {
+      cat.add(shellGroups[name].group);
+    });
 
     /* 10. WALKABLE BENEDICTINE MONK (With Handheld Warm Lantern) */
     monkGroup = new THREE.Group();
@@ -714,26 +788,30 @@
      Guided Viewpoints & Monk Mode
      ------------------------------------------------------------------------ */
   const VIEWPOINTS = {
-    aerial:   { theta: -0.62, phi: 0.14, radius: 195, target: [-4, 4, 8] },
-    west:     { theta: -2.48, phi: 1.16, radius: 118, target: [-38, 16, 4] },
-    cloister: { theta: 1.95,  phi: 1.05, radius: 92,  target: [-26, 8, 34] },
-    nave:     { theta: -3.12, phi: 1.44, radius: 34,  target: [6, 9, 0] },
-    feretory: { theta: -2.75, phi: 1.34, radius: 19,  target: [44, 4, 0] },
-    galilee:  { theta: -2.35, phi: 1.24, radius: 36,  target: [-68, 6, 4] }
+    aerial:   { theta: -0.62, phi: 0.14, radius: 195, target: [-4, 4, 8],   ghost: null },
+    west:     { theta: -2.48, phi: 1.16, radius: 118, target: [-38, 16, 4], ghost: null },
+    cloister: { theta: 1.95,  phi: 1.05, radius: 92,  target: [-26, 8, 34], ghost: null },
+    nave:     { theta: -2.62, phi: 1.26, radius: 48,  target: [-20, 9, 0],  ghost: { shells: ['westShell', 'southShell'], roof: true, opacity: 0.14 } },
+    feretory: { theta: -2.55, phi: 1.24, radius: 28,  target: [42, 4, 0],   ghost: { shells: ['southShell'], roof: true, opacity: 0.14 } },
+    galilee:  { theta: -2.35, phi: 1.22, radius: 34,  target: [-69, 4, 4],  ghost: { shells: ['galileeShell', 'westShell'], roof: false, opacity: 0.15 } }
   };
 
   function setViewpoint(key) {
     const vp = VIEWPOINTS[key];
     if (!vp) return;
+    activeVpKey = key;
     if (monkMode) setMonkMode(false);
     orbit.tTheta = vp.theta;
     orbit.tPhi = vp.phi;
     orbit.tRadius = vp.radius;
     orbit.tTarget.set(vp.target[0], vp.target[1], vp.target[2]);
 
-    document.querySelectorAll('.vp-btn[data-vp]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-vp') === key);
-    });
+    if (viewEl) {
+      viewEl.querySelectorAll('.vp-btn[data-vp]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-vp') === key);
+      });
+    }
+    recomputeShellTargets();
   }
 
   function setMonkMode(flag) {
@@ -749,6 +827,7 @@
       monkLook.yaw = 0;
       monkLook.pitch = 0.14;
     }
+    recomputeShellTargets();
   }
 
   /* ------------------------------------------------------------------------
@@ -842,8 +921,8 @@
 
     global.addEventListener('resize', resizeViewport);
 
-    /* Viewpoint buttons */
-    document.querySelectorAll('.vp-btn[data-vp]').forEach(function (btn) {
+    /* Viewpoint buttons (strictly scoped to #view-durham) */
+    viewEl.querySelectorAll('.vp-btn[data-vp]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setViewpoint(btn.getAttribute('data-vp'));
       });
@@ -853,9 +932,18 @@
     const roofBtn = document.getElementById('btn-roof-cut');
     roofBtn.addEventListener('click', function () {
       roofCut = !roofCut;
-      if (roofGroup) roofGroup.visible = !roofCut;
       roofBtn.classList.toggle('active', roofCut);
+      recomputeShellTargets();
     });
+
+    /* Ghost Walls manual toggle */
+    const ghostBtn = document.getElementById('btn-durham-ghost');
+    if (ghostBtn) {
+      ghostBtn.addEventListener('click', function () {
+        manualGhostAll = !manualGhostAll;
+        recomputeShellTargets();
+      });
+    }
 
     /* Walk as Monk button */
     document.getElementById('btn-monk-mode').addEventListener('click', function () {
@@ -897,7 +985,7 @@
       pop.classList.remove('hidden');
     }
 
-    document.querySelectorAll('.saint-medallion[data-saint]').forEach(function (btn) {
+    viewEl.querySelectorAll('.saint-medallion[data-saint]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const key = btn.getAttribute('data-saint');
         if (currentSaintKey === key && !pop.classList.contains('hidden')) {
@@ -928,6 +1016,7 @@
     if (!active || !renderer || !scene || !camera) return;
 
     const t = nowMs * 0.001;
+    stepShellOpacity();
 
     /* Flicker sanctuary candlelight (vivid in Vespers & Compline) */
     const phaseMult = currentPhase === 'night' ? 2.2 : (currentPhase === 'dusk' ? 1.25 : 0.3);
@@ -1001,8 +1090,9 @@
 
   function initOnce() {
     if (initialized || typeof THREE === 'undefined') return;
+    viewEl = document.getElementById('view-durham');
     hostEl = document.getElementById('durham-canvas-host');
-    if (!hostEl) return;
+    if (!viewEl || !hostEl) return;
 
     orbit.target = new THREE.Vector3(-38, 16, 4);
     orbit.tTarget = new THREE.Vector3(-38, 16, 4);
@@ -1031,8 +1121,14 @@
       currentPhase = phase || currentPhase;
       initOnce();
       active = true;
+      /* Start with bottom control bar closed so Durham greets visitors unobstructed */
+      const bar = document.getElementById('durham-bottom-bar');
+      const barToggle = document.getElementById('durham-bar-toggle');
+      const barLabel = document.getElementById('durham-bar-toggle-label');
+      if (bar) bar.classList.add('collapsed');
+      if (barToggle) barToggle.setAttribute('aria-expanded', 'false');
+      if (barLabel) barLabel.textContent = 'Show Controls ▴';
       applyPhaseLighting(currentPhase);
-      /* Force full-viewport sizing AFTER container becomes visible */
       global.requestAnimationFrame(function () {
         resizeViewport();
       });
