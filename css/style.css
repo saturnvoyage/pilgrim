@@ -671,7 +671,7 @@ html[data-phase="night"] .shrine-candle-halo {
   position: absolute;
   left: 24px;
   top: 24px;
-  z-index: 40;
+  z-index: 45;
   width: min(350px, calc(100vw - 48px));
   padding: 18px 18px 16px;
   background: var(--vellum-panel);
@@ -1374,6 +1374,12 @@ html[data-phase="dusk"] .durham-bar-toggle {
   text-align: center;
   font-size: 14px;
   color: var(--ink-muted);
+}
+
+@media (max-width: 1180px) {
+  .map-card {
+    top: 116px;
+  }
 }
 
 @media (max-width: 720px) {
