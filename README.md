@@ -4,6 +4,14 @@
 
 **Live Site:** `https://saturnvoyage.github.io/pilgrim/`
 
+## Credits & License
+
+Created and maintained by **Hilda Xiao** with the help of *Google Gemini*. 
+
+Released under the [MIT License](./LICENSE). 
+
+Last Updated: 12 Dec 2026
+
 ## Highlights
 
 - **Illuminated Map, Pilgrimage Ways & Passport:** Custom Insular-style vector map with **40/40 interactive 3D sanctuaries**, 4 traceable **Pilgrimage Ways** with next-stop navigation, searchable/filterable **Index (40)**, and a persistent **Pilgrim's Passport** (`localStorage`) stamping each visited shrine.
@@ -20,6 +28,4 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000`. Built with vanilla HTML/CSS/JS and Three.js `r128` (no build step required).
 
-## Credits & License
 
-Created and maintained by **Hilda Xiao**. Released under the [MIT License](./LICENSE).
