@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DATA: 5 Interactive 3D Sanctuaries + 21 Shrines In Development,
+   DATA: 25 Interactive 3D Sanctuaries + 9 Shrines In Development,
    Patron Saint Icons, Medieval Cities, Pilgrimage Roads & Durham Saints
    ========================================================================== */
 (function (global) {
@@ -27,10 +27,21 @@
     chalice: '<path d="M-5,-6 L5,-6 C5,0 2,2 0,2 C-2,2 -5,0 -5,-6 Z M0,2 L0,6 M-4,6 L4,6" fill="#e0b44c" stroke="#692842" stroke-width="1.2"/>',
     scapular: '<rect x="-4.5" y="-5.5" width="9" height="11" rx="1" fill="#6d4f37" stroke="#e0b44c" stroke-width="1.2"/><path d="M0,-3 L0,3 M-2.5,0 L2.5,0" stroke="#e0b44c" stroke-width="1.2"/>',
     tudorRose: '<circle cx="0" cy="0" r="5.8" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><circle cx="0" cy="0" r="3.2" fill="#f7f1e1" stroke="#e0b44c" stroke-width="0.9"/><circle cx="0" cy="0" r="1.3" fill="#e0b44c"/>',
+    mungoBell: '<path d="M-5,4 C-5,-4 5,-4 5,4 Z" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1.2"/><circle cx="0" cy="6" r="1.4" fill="#b33224"/>',
+    scissorArch: '<path d="M-6,-5 Q0,0 6,-5 M-6,5 Q0,0 6,5" fill="none" stroke="#2c4c6b" stroke-width="2" stroke-linecap="round"/><circle cx="-4.2" cy="0" r="1.4" fill="#e0b44c"/><circle cx="4.2" cy="0" r="1.4" fill="#e0b44c"/>',
+    swanHugh: '<path d="M-6,4 C-6,-2 -1,-5 3,-2 C5,0 6,2 5,5 L-5,5 Z" fill="#f7f1e1" stroke="#2c4c6b" stroke-width="1.2"/><circle cx="2" cy="-2" r="1.1" fill="#e0b44c"/>',
+    oxCross: '<path d="M0,-7 L0,7 M-5.5,-1 L5.5,-1" stroke="#2c4c6b" stroke-width="2.2" stroke-linecap="round"/><path d="M-4,5 Q0,2 4,5" fill="none" stroke="#e0b44c" stroke-width="1.6"/>',
+    salisburySpire: '<polygon points="0,-8 3.2,6 -3.2,6" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1.1"/><line x1="-5" y1="6" x2="5" y2="6" stroke="#2c4c6b" stroke-width="1.4"/>',
+    gloucesterFan: '<path d="M-6,5 Q-6,-4 0,-6 Q6,-4 6,5 Z" fill="none" stroke="#b88b2e" stroke-width="1.4"/><path d="M0,5 L0,-6 M0,5 L-4,-3 M0,5 L4,-3" stroke="#2c4c6b" stroke-width="1.2"/>',
+    peterKeys: '<path d="M-5,5 L5,-5 M5,5 L-5,-5" stroke="#e0b44c" stroke-width="2" stroke-linecap="round"/><circle cx="-4.5" cy="4.5" r="2" fill="none" stroke="#2c4c6b" stroke-width="1.2"/><circle cx="4.5" cy="4.5" r="2" fill="none" stroke="#2c4c6b" stroke-width="1.2"/>',
+    crownSpire: '<path d="M-6,4 Q0,-7 6,4 M-3,4 Q0,-4 3,4" fill="none" stroke="#2c4c6b" stroke-width="1.5"/><circle cx="0" cy="-6" r="1.4" fill="#e0b44c"/><line x1="-6" y1="5.5" x2="6" y2="5.5" stroke="#b33224" stroke-width="1.4"/>',
+    severnMitre: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#692842" stroke="#e0b44c" stroke-width="1.2"/><path d="M-6,6 Q-2,4 0,6 T6,6" fill="none" stroke="#2c4c6b" stroke-width="1.4"/>',
+    richardChalice: '<path d="M-4.5,-5 L4.5,-5 C4.5,0 2,2 0,2 C-2,2 -4.5,0 -4.5,-5 Z M0,2 L0,6 M-3.5,6 L3.5,6" fill="#e0b44c" stroke="#2c4c6b" stroke-width="1.1"/>',
+    tyneLantern: '<path d="M-5,5 Q0,-5 5,5" fill="none" stroke="#2c4c6b" stroke-width="1.6"/><rect x="-2" y="-5" width="4" height="5" fill="#e0b44c" stroke="#b33224" stroke-width="0.9"/>',
     becket: '<path d="M-5,3 L0,-6 L5,3 Z" fill="#b33224" stroke="#e0b44c" stroke-width="1.2"/><line x1="-6" y1="6" x2="6" y2="-2" stroke="#241c15" stroke-width="1.6" stroke-linecap="round"/>'
   };
 
-  /* 5 Interactive 3D Sanctuaries + 21 Shrines In Development */
+  /* 25 Interactive 3D Sanctuaries + 9 Shrines In Development */
   const SHRINES = [
     {
       id: 'iona',
@@ -48,6 +59,22 @@
       quote: 'Be Thou a bright flame before me, be Thou a guiding star above me. — Attributed to St Columba'
     },
     {
+      id: 'stgiles',
+      name: "St Giles' Cathedral, Edinburgh",
+      region: 'Edinburgh, Scotland',
+      coords: '55.9495° N, 3.1909° W',
+      tradition: 'Church of Scotland / Medieval Heritage',
+      dedication: 'St Giles (Ægidius), Patron of Edinburgh',
+      founded: 'c. AD 1124 (Crown Steeple 1495)',
+      icon: 'crownSpire',
+      status: 'active',
+      has3D: true,
+      x: 526, y: 466,
+      summary: 'The High Kirk of Edinburgh on the Royal Mile, instantly recognised by its 1495 flying-ribbed Imperial Crown Steeple and ornate Knights of the Thistle Chapel.',
+      history: 'Founded under King David I and raised to collegiate status in 1467, St Giles’ stands at the heart of Scottish religious history from medieval pilgrimage to John Knox’s Reformation and the Order of the Thistle.',
+      quote: 'Compassion shields the weak even at the cost of a wound to oneself. — Legend of St Giles'
+    },
+    {
       id: 'standrews',
       name: 'St Andrews Cathedral',
       region: 'Fife, Scotland',
@@ -56,7 +83,8 @@
       dedication: 'St Andrew the Apostle',
       founded: 'c. 1158 (shrine earlier)',
       icon: 'saltire',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 562, y: 416,
       summary: 'Scotland’s greatest medieval cathedral, housing relics of St Andrew the Apostle and drawing pilgrims from across Northern Europe.',
       history: 'Venerated since Pictish times as Kinrymont, St Andrews became the ecclesiastical capital of medieval Scotland. Its colossal Romanesque and Gothic cathedral—once over 119 metres long—stood above the North Sea until the Scottish Reformation of 1559.',
@@ -94,6 +122,22 @@
       quote: 'Eadfrith, Bishop of the Lindisfarne Church, originally wrote this book for God and for St Cuthbert. — Colophon of the Lindisfarne Gospels'
     },
     {
+      id: 'newcastle',
+      name: 'Newcastle Cathedral',
+      region: 'Newcastle upon Tyne, Tyne & Wear, England',
+      coords: '54.9702° N, 1.6114° W',
+      tradition: 'Anglican',
+      dedication: 'St Nicholas of Myra',
+      founded: 'AD 1091 (Lantern Crown 1448)',
+      icon: 'tyneLantern',
+      status: 'active',
+      has3D: true,
+      x: 642, y: 558,
+      summary: 'Crowning the ridge above the River Tyne with its 60m 1448 flying-arched Lantern Crown Spire—for centuries a guiding navigation beacon for North Sea mariners.',
+      history: 'Dedicated to St Nicholas, patron of sailors, the medieval parish church was elevated to Cathedral in 1882 and preserves its suspended stone crown spire, c. 1500 carved font canopy, and Northumbrian chapels.',
+      quote: 'A beacon raised on high above the Tyne, guiding voyagers home through darkness and storm.'
+    },
+    {
       id: 'hexham',
       name: 'Hexham Abbey',
       region: 'Northumberland, England',
@@ -102,7 +146,8 @@
       dedication: 'St Andrew & St Wilfrid',
       founded: 'AD 674',
       icon: 'crypt',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 598, y: 562,
       summary: 'Built by St Wilfrid from reused Roman stones of Hadrian’s Wall; preserves one of the finest surviving Anglo-Saxon relic crypts in Britain.',
       history: 'Dedicated to St Andrew, Wilfrid’s basilica astonished contemporaries for its subterranean stone chambers and spiral staircases. The seventh-century crypt still survives beneath the abbey choir alongside the Anglo-Saxon Frith Stool of sanctuary.',
@@ -171,6 +216,22 @@
       quote: 'He was a man of deep holiness, remembered by his disciple Bede for charity and healing.'
     },
     {
+      id: 'lincoln',
+      name: 'Lincoln Cathedral',
+      region: 'Lincoln, Lincolnshire, England',
+      coords: '53.2344° N, 0.5362° W',
+      tradition: 'Anglican',
+      dedication: 'St Mary the Virgin & Shrine of St Hugh of Lincoln',
+      founded: 'AD 1072 (Rebuilt 1192)',
+      icon: 'swanHugh',
+      status: 'active',
+      has3D: true,
+      x: 720, y: 780,
+      summary: 'Crowning Steep Hill above the Lincolnshire plain with its 83m Central Tower, Screen West Front, Angel Choir, Decagonal Chapter House, and Shrine of St Hugh.',
+      history: 'Once the tallest building in the world (1311–1549), Lincoln pioneered Early English Gothic under Carthusian Bishop St Hugh of Avalon and scholar-bishop Robert Grosseteste.',
+      quote: 'Light is the first corporeal form, multiplying itself into the beauty of the cosmos. — Robert Grosseteste'
+    },
+    {
       id: 'holywell',
       name: "St Winefride's Well",
       region: 'Holywell, Flintshire, Wales',
@@ -194,7 +255,8 @@
       dedication: 'Our Lady of Walsingham (The Holy House)',
       founded: 'AD 1061 (Restored 1931)',
       icon: 'lily',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 824, y: 822,
       summary: 'Rooted in Richeldis de Faverches’s 1061 vision of the Holy House of Nazareth, earning medieval England the title “Our Lady’s Dowry”.',
       history: 'Second only to Canterbury among medieval English shrines, Walsingham welcomed kings, peasants, and Erasmus alike before its destruction in 1538. Restored in the twentieth century, it draws pilgrims to the Holy House and well for healing and prayer.',
@@ -216,6 +278,22 @@
       quote: 'Put off thy shoes from off thy feet, for the place whereon thou standest is holy ground.'
     },
     {
+      id: 'peterborough',
+      name: 'Peterborough Cathedral',
+      region: 'Peterborough, Cambridgeshire, England',
+      coords: '52.5726° N, 0.2391° W',
+      tradition: 'Anglican',
+      dedication: 'St Peter, St Paul & St Andrew',
+      founded: 'AD 655 (Norman Abbey begun 1118)',
+      icon: 'peterKeys',
+      status: 'active',
+      has3D: true,
+      x: 728, y: 868,
+      summary: 'Famed for its unrivalled triple-arched Early English Great West Front, Britain’s sole surviving 13th-century painted wooden nave ceiling, and the tomb of Queen Katharine of Aragon.',
+      history: 'Founded as Medeshamstede Abbey in AD 655 and renowned as the “Golden Borough”, Peterborough unites majestic Norman arcades with a fan-vaulted Perpendicular Retrochoir.',
+      quote: 'Upon the confession of Christ the living God this abbey stands. — Peterborough Chronicle'
+    },
+    {
       id: 'ely',
       name: 'Ely Cathedral',
       region: 'Ely, Cambridgeshire, England',
@@ -224,7 +302,8 @@
       dedication: 'The Holy Trinity & St Etheldreda (Æthelthryth)',
       founded: 'AD 673',
       icon: 'crownAbbess',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 774, y: 888,
       summary: '“The Ship of the Fens”, crowned by its matchless fourteenth-century timber Octagon Lantern above the monastery founded by St Etheldreda.',
       history: 'Queen Æthelthryth founded a double monastery on the Isle of Ely in AD 673. Her incorrupt shrine drew centuries of pilgrims across the marshland causeways, funding one of medieval England’s boldest feats of engineering.',
@@ -255,11 +334,44 @@
       dedication: 'St David (Dewi Sant), Patron of Wales',
       founded: '6th century',
       icon: 'davidCross',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 378, y: 940,
       summary: 'Tucked in the sheltered valley of Glyn Rhosyn on the western tip of Wales; medieval Christendom reckoned two pilgrimages here equal to one to Rome.',
       history: 'St David established an austere monastic community living on bread, herbs, and water. The purple-sandstone cathedral begun in 1181 still houses his restored medieval shrine beside the ruins of the Bishop’s Palace.',
       quote: 'Be joyful, keep the faith, and do the little things that you have heard and seen with me. — St David'
+    },
+    {
+      id: 'gloucester',
+      name: 'Gloucester Cathedral',
+      region: 'Gloucester, Gloucestershire, England',
+      coords: '51.8673° N, 2.2466° W',
+      tradition: 'Anglican',
+      dedication: 'St Peter & the Holy and Indivisible Trinity',
+      founded: 'AD 681 (Norman Abbey begun 1089)',
+      icon: 'gloucesterFan',
+      status: 'active',
+      has3D: true,
+      x: 594, y: 956,
+      summary: 'Birthplace of English Perpendicular Gothic and the world’s earliest fan-vaulted Great Cloister, crowned by a 68.5m filigree tower and the colossal Crécy East Window.',
+      history: 'Abbot Serlo’s monumental cylindrical Norman nave piers open into a luminous fourteenth-century choir housing the canopied tomb of King Edward II and the projecting Lady Chapel.',
+      quote: 'He found a house nearly desolate and left behind towering stone pillars worthy of eternity. — Gloucester Chronicle'
+    },
+    {
+      id: 'oxford',
+      name: 'Christ Church Cathedral, Oxford',
+      region: 'Oxford, Oxfordshire, England',
+      coords: '51.7501° N, 1.2546° W',
+      tradition: 'Anglican (Cathedral & College Chapel)',
+      dedication: 'Christ Church & Shrine of St Frideswide',
+      founded: 'c. AD 727 (Norman Priory c. 1160)',
+      icon: 'oxCross',
+      status: 'active',
+      has3D: true,
+      x: 662, y: 952,
+      summary: 'Unique dual foundation serving as both Oxford’s Cathedral and Christ Church’s Chapel beside Tom Quad, preserving St Frideswide’s shrine and Orchard’s pendant choir vault.',
+      history: 'Growing out of St Frideswide’s eighth-century monastery beside the Thames ford, the cathedral pairs Norman double-arcade piers and an early octagonal broach spire with Wren’s Tom Tower.',
+      quote: 'Dominus illuminatio mea — The Lord is my light. — Psalm 27:1'
     },
     {
       id: 'stalbans',
@@ -270,7 +382,8 @@
       dedication: 'St Alban, Protomartyr of Britain',
       founded: 'c. AD 300 site (Abbey AD 793)',
       icon: 'palmSword',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 732, y: 966,
       summary: 'Built of Roman bricks from Verulamium on the hill where Britain’s first recorded Christian martyr gave his life to shelter a fugitive priest.',
       history: 'Venerated since late antiquity and visited by St Germanus of Auxerre in AD 429, St Albans preserves England’s longest medieval nave and a reassembled fourteenth-century Purbeck marble pedestal shrine.',
@@ -285,11 +398,28 @@
       dedication: 'St Peter & Shrine of St Edward the Confessor',
       founded: 'AD 960 / 1065 (Rebuilt 1245)',
       icon: 'ringCrown',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 746, y: 1004,
       summary: 'Centred on the jewel-like Cosmati mosaic shrine of King Edward the Confessor, the only major medieval saint’s tomb in England to retain its relics.',
       history: 'Rebuilt by King Henry III in French Rayonnant Gothic specifically to honour St Edward, the abbey unites royal coronation liturgy with Benedictine pilgrimage around the Confessor’s Chapel.',
       quote: 'Domine, dirige nos — Lord, guide us.'
+    },
+    {
+      id: 'salisbury',
+      name: 'Salisbury Cathedral',
+      region: 'Salisbury, Wiltshire, England',
+      coords: '51.0649° N, 1.7976° W',
+      tradition: 'Anglican',
+      dedication: 'Blessed Virgin Mary & St Osmund of Sarum',
+      founded: 'AD 1220 (New Sarum)',
+      icon: 'salisburySpire',
+      status: 'active',
+      has3D: true,
+      x: 618, y: 1068,
+      summary: 'Soaring to Britain’s tallest cathedral spire (123m) above the Cathedral Close, uniting Britain’s largest cloister, the 1386 mechanical clock, and the finest surviving 1215 Magna Carta.',
+      history: 'Built in a single harmonious Early English campaign (1220–1258) under Bishop Richard Poore after moving down from Old Sarum, Salisbury gave England the liturgical Use of Sarum.',
+      quote: 'From the hilltop of strife we descend to the meadow of peace, to raise a sanctuary of light to Our Lady.'
     },
     {
       id: 'winchester',
@@ -300,11 +430,28 @@
       dedication: 'The Holy Trinity, St Peter, St Paul & St Swithun',
       founded: 'AD 648 (Cathedral begun 1079)',
       icon: 'mitreRain',
-      status: 'development',
+      status: 'active',
+      has3D: true,
       x: 662, y: 1054,
       summary: 'Ancient Wessex seat housing the shrine of humble ninth-century Bishop St Swithun and the starting point of the Pilgrims’ Way to Canterbury.',
       history: 'Bishop Swithun asked to be buried outdoors where passers-by might tread and rain fall upon his grave; his translation inside the Old Minster in 971 sparked an immense medieval pilgrimage cult.',
       quote: 'Blessed are the meek, for they shall inherit the earth.'
+    },
+    {
+      id: 'wells',
+      name: 'Wells Cathedral',
+      region: 'Wells, Somerset, England',
+      coords: '51.2103° N, 2.6436° W',
+      tradition: 'Anglican',
+      dedication: 'St Andrew the Apostle',
+      founded: 'AD 705 (Gothic Cathedral begun c. 1175)',
+      icon: 'scissorArch',
+      status: 'active',
+      has3D: true,
+      x: 594, y: 1020,
+      summary: 'First English cathedral built entirely in the Gothic style, famed for its 45m sculpted West Front, crossing Scissor Arches, medieval astronomical clock, and octagonal Chapter House.',
+      history: 'Rising beside sacred springs in Somerset, Wells unites Bishop Jocelyn’s three-hundred-statue West Front with the dramatic fourteenth-century strainer arches bracing its crossing.',
+      quote: 'We have found the Messiah — come and see. — Gospel of St John 1:41'
     },
     {
       id: 'glastonbury',
@@ -315,8 +462,9 @@
       dedication: 'St Mary the Virgin, St Patrick & St Dunstan',
       founded: 'Early Christian / 7th century',
       icon: 'chalice',
-      status: 'development',
-      x: 562, y: 1044,
+      status: 'active',
+      has3D: true,
+      x: 550, y: 1054,
       summary: 'The evocative ruins of Britain’s most storied early abbey, shaped by St Dunstan’s tenth-century monastic reform and legends of the earliest British Church.',
       history: 'Revered across medieval Europe as the “Old Church” of wattle dedicated to the Virgin Mary, Glastonbury rose to unmatched splendour before the martyrdom of its last abbot, Blessed Richard Whiting, in 1539.',
       quote: 'From ancient wattle to vaulted choir, a witness to Christ’s first planting in Britain.'
@@ -362,9 +510,13 @@
       tradition: 'Celtic / Medieval Heritage',
       dedication: 'St Mungo (Kentigern)',
       founded: '6th century (Cathedral 1136)',
-      status: 'development',
+      icon: 'mungoBell',
+      status: 'active',
+      has3D: true,
       x: 468, y: 472,
-      summary: 'Development slot reserved for the Lower Church shrine of St Mungo and the sole medieval mainland Scottish cathedral to survive the Reformation intact.'
+      summary: 'Sole medieval mainland Scottish cathedral to survive the Reformation intact, built on two levels above the Molendinar Burn over St Mungo’s Lower Church shrine.',
+      history: 'Rebuilt in First Pointed Gothic by Bishop Jocelyn and his successors, Glasgow Cathedral preserves Scotland’s only intact medieval stone pulpitum screen and the vaulted Lower Church enshrining Glasgow’s founder St Mungo.',
+      quote: 'Let Glasgow flourish by the preaching of the Word and the praising of His Name.'
     },
     {
       id: 'bardsey',
@@ -398,9 +550,13 @@
       tradition: 'Anglican',
       dedication: 'Christ & St Mary; Shrines of St Oswald & St Wulfstan',
       founded: 'AD 680 (Cathedral begun 1084)',
-      status: 'development',
+      icon: 'severnMitre',
+      status: 'active',
+      has3D: true,
       x: 602, y: 906,
-      summary: 'Development slot reserved for the Severn-side cathedral preserving St Wulfstan’s Norman crypt and medieval shrine heritage.'
+      summary: 'Rising above the east bank of the River Severn with its 62m tower, St Wulfstan’s Norman crypt, Britain’s earliest circular Chapter House, and King John’s gilded tomb.',
+      history: 'Rebuilt by St Wulfstan in 1084 and enriched by Early English choirs around the shrines of St Oswald and St Wulfstan, Worcester became one of the Midlands’ great royal pilgrimage cathedrals.',
+      quote: 'We destroy the works of the saints to win praise for ourselves, yet cannot match their holiness. — St Wulfstan'
     },
     {
       id: 'chichester',
@@ -410,9 +566,13 @@
       tradition: 'Anglican',
       dedication: 'The Holy Trinity & Shrine of St Richard of Chichester',
       founded: 'AD 1075',
-      status: 'development',
+      icon: 'richardChalice',
+      status: 'active',
+      has3D: true,
       x: 706, y: 1086,
-      summary: 'Development slot reserved for the Sussex cathedral honouring Bishop St Richard (“To see Thee more clearly, love Thee more dearly, follow Thee more nearly”).'
+      summary: 'Crowned by an 82m Channel-visible stone spire alongside Britain’s sole surviving freestanding medieval cathedral Bell Tower, enshrining St Richard of Chichester.',
+      history: 'Moved from St Wilfrid’s coastal see at Selsey in 1075, Chichester boasts a unique five-aisle double-aisled nave, twelfth-century Lazarus reliefs, and the restored Retrochoir shrine of St Richard.',
+      quote: 'May I know Thee more clearly, love Thee more dearly, and follow Thee more nearly, day by day. — St Richard of Chichester'
     }
   ];
 
