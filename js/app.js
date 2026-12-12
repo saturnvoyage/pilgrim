@@ -197,9 +197,9 @@
 
     if (P.DURHAM) P.DURHAM.leave();
 
-    if (hash.indexOf('shrine/') === 0) {
-      const id = hash.slice('shrine/'.length);
-      const shrine = P.DATA.getShrineById(id);
+    const shrineId = hash.indexOf('shrine/') === 0 ? hash.slice('shrine/'.length) : hash;
+    if (shrineId && shrineId !== 'map') {
+      const shrine = P.DATA.getShrineById(shrineId);
       if (shrine) {
         if (P.MAP) P.MAP.setActive(false);
         renderFolio(shrine);
@@ -212,6 +212,17 @@
     viewMap.classList.add('active');
     if (P.MAP) P.MAP.setActive(true);
   }
+
+  function navigate(targetHash) {
+    const normalized = targetHash.charAt(0) === '#' ? targetHash : '#' + targetHash;
+    if (global.location.hash === normalized) {
+      handleRoute();
+    } else {
+      global.location.hash = normalized;
+    }
+  }
+
+  P.APP = { navigate: navigate };
 
   /* ------------------------------------------------------------------------
      Bootstrap
